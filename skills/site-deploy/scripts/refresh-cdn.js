@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * refresh-cdn.js — 仅刷新腾讯云 CDN 路径缓存。
+ * refresh-cdn.js — 仅刷新 CDN 缓存：优先 Cloudflare（cf CLI，需 CLOUDFLARE_ZONE），其次腾讯云（需 CDN_* 配置）。
  *
  * 用法:
  *   node refresh-cdn.js [--cwd <projectRoot>] [--env <envFile>]

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * deploy.js — rclone 增量同步本地构建产物，可选腾讯云 CDN 刷新。
+ * deploy.js — rclone 增量同步本地构建产物，可选 CDN 缓存刷新（Cloudflare / 腾讯云）。
  *
  * 用法:
  *   node deploy.js [--cwd <projectRoot>] [--env <envFile>] [--skip-cdn]
@@ -22,7 +22,7 @@ function printHelp() {
 
   --cwd       Project root (default: process.cwd()). Env defaults to <cwd>/actions/.env
   --env       Explicit path to .env
-  --skip-cdn  Sync only; do not call Tencent CDN purge
+  --skip-cdn  Sync only; do not purge CDN cache (Cloudflare / Tencent)
 `)
 }
 
