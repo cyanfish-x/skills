@@ -1,96 +1,67 @@
 ---
 name: site-deploy
-description: 通用前端站点部署。构建产物经 rclone 增量同步到服务器，可选 CDN 缓存刷新（Cloudflare 官方 cf CLI 整站清除，或腾讯云 CDN 路径刷新）。不绑定特定项目：读取工作区 actions/.env，自动检测/征询安装 rclone。在用户说"部署""deploy""同步到服务器""rclone 上传""刷新 CDN""上线站点"等时使用。不含 npm 发版、GitHub Pages、SSL 证书更新。
+description: >-
+  通用前端站点部署。可选构建后通过 rclone 增量同步到服务器，并支持 Cloudflare CDN
+  （cf CLI）或腾讯云 CDN（原生备用脚本）缓存刷新。读取工作区 actions/.env，零额外
+  npm 依赖。在用户说"部署""deploy""同步到服务器""rclone 上传""刷新 CDN""上线站点"
+  等时使用。不含 npm 发版、GitHub Pages、SSL 证书更新。
 ---
 
-# Site Deploy（站点部署）
+# site-deploy
 
-## 用途
+通用前端站点部署：**确认目标 → 前置检查 → 构建 → rclone 同步 → 可选 CDN 刷新**。
+脚本零第三方依赖，直接用 `node` 运行，不依赖项目内自定义部署脚本。
 
-这是一个**个人通用 skill**：把当前工作区的前端构建产物用 **rclone sync** 推到远端，并可选刷新 **Cloudflare CDN**（官方 `cf` CLI）或**腾讯云 CDN**。配置放在项目的 `actions/.env`，脚本在本 skill 的 `scripts/` 下，切换仓库即可用。
+## 1. 确认目标
 
-## 何时使用
+| 场景 | 动作 |
+| --- | --- |
+| 整站部署 | 构建 → `deploy.mjs`（sync + 可选 CDN） |
+| 仅上传已有产物 | 跳过构建，直接 `deploy.mjs` |
+| 只刷新 CDN | `refresh-cdn.mjs` |
 
-- 「部署」「deploy」「同步到服务器」「rclone 上传」「上线」
-- 「刷新 CDN」「purge CDN」「清缓存」
-- 用户明确要走 rclone + 腾讯云 CDN 链路时
+## 2. 前置检查与首次配置引导
 
-不要用本 skill：npm/pnpm publish、GitHub Pages、`sslUpdate`、与 rclone 无关的容器/K8s 发布。
+按顺序检查以下环境；**已就绪则直接跳过，仅在缺失时引导用户完成首次配置**：
 
-## 工作流程
+1. **rclone 工具**（全机一次）：执行 `rclone version`。未安装时**先问后装**（见 `references/setup_guide.md`）。
+2. **rclone remote**（全机/每台服务器一次）：执行 `rclone listremotes`。若目标 remote 不存在，引导用户在终端自行运行 `rclone config` 创建（**不代填账号密钥，并明确提醒用户不要把服务器密码、SSH 私钥或云存储密钥发进对话**）。
+3. **项目配置文件 `actions/.env`**（每个项目一次）：
+   - 缺失时：从 `references/config_template.env` 复制生成 `actions/.env`，并检查 `.gitignore` 是否已忽略 `actions/.env`（未忽略则提醒/征询补上，防密钥误提交）。
+   - 用清晰清单引导用户填写 3 个必填项（`RCLONE_REMOTE`、`LOCAL_DIR`、`REMOTE_DIR`）及可选 CDN 项，用户填好确认后继续。
+   - **安全边界**：明确提醒用户**将 `CDN_SECRET_ID`、`CDN_SECRET_KEY` 等密钥自行手动复制到 `actions/.env` 中，切勿直接把密钥发进对话**；同时助手只检查键名是否存在，**禁止**把 `.env` 全文或密钥读进对话或写进 commit。
+4. **Cloudflare CLI**（仅当配置了 `CLOUDFLARE_ZONE` 时）：确认 `cf --version` 与 `cf auth whoami` 可用；缺失提示 `npm i -g cf`。若未登录或 OAuth 令牌过期，直接执行 `node "<skill-dir>/scripts/login-cf.mjs" --cwd <repoRoot>`（自动带代理弹浏览器授权），用户点击确认完成后自动继续。
+5. **脏工作区提醒**：允许部署，但口头提醒可能把未提交改动上线。
 
-### 1. 确认目标
+## 3. 构建（整站部署时）
 
-| 目标 | 动作 |
-|------|------|
-| 整站部署 | 构建（可跳过）→ `scripts/deploy.js`（sync + 可选 CDN） |
-| 只刷 CDN | `scripts/refresh-cdn.js` |
-| 只要上传已有产物 | 跳过构建，直接 `deploy.js` |
+探测包管理器（`<pm>`：`bun.lock`/`bun.lockb` → `bun`，`pnpm-lock.yaml` → `pnpm`，`yarn.lock` → `yarn`，其余 → `npm`）：
 
-用户没说清时先问一句。
+- 读 `package.json` 的 `scripts`，优先 `<pm> run build-only`，否则 `<pm> run build`（失败即停）。
+- 若项目明确要求跳过构建，直接进入第 4 步。
 
-### 2. rclone 检测与安装
+## 4. 执行同步与缓存刷新
 
-1. 执行 `rclone version`。命令不存在或非 0 → 判定未安装。
-2. **先问后装**：提示「本机未检测到 rclone，是否由我帮你安装？」  
-   - 不同意 → 中止，并给出官方文档：https://rclone.org/install/  
-   - 同意 → 按 OS 非交互安装（见 `references/setup_guide.md`），装完再跑 `rclone version` 复检。
-3. PATH 未刷新时，提示刷新终端或给出当前会话临时 PATH，确认可用后再继续。
-4. **只装二进制，不代跑 `rclone config`**。
-
-### 3. 其余前置检查
-
-- `rclone listremotes`：确认 `RCLONE_REMOTE` 对应 remote 存在；不存在则引导用户自行 `rclone config`（**不代填密钥**）。
-- 确认项目根下存在 `actions/.env`（可用 `--env` 指定其它路径）。  
-  - **禁止**把 `.env` 全文或 `CDN_SECRET_*` 读进对话 / 写进 commit。  
-  - 缺文件：从 `references/config_template.env` 复制到 `actions/.env`，让用户自行填写后再继续。
-- 检查 `.env` 是否具备键名（只查键是否存在，不打印值）：`LOCAL_DIR`、`REMOTE_DIR`、`RCLONE_REMOTE`；可选：`CLOUDFLARE_ZONE`（Cloudflare 刷新，值为 zone 域名，如 `example.com`）、腾讯云 `CDN_*` 三项。两者都配则先后都刷。
-- 配置了 `CLOUDFLARE_ZONE` 时：确认本机有 `cf` CLI（`cf --version`，缺则 `npm i -g cf`）且已登录（`cf auth whoami`）。cf 的 OAuth 令牌约 2 小时过期，过期提示用户跑 `cf auth login`，**不代跑**；cf 直连 Cloudflare 在部分网络下很不稳定（登录轮询会一直失败），本机有代理时提醒用户登录命令带上环境变量 `NODE_USE_ENV_PROXY=1`。可选 `CLOUDFLARE_PURGE_BODY` 覆盖默认整站清除（`{"purge_everything":true}`）。
-- **cf 走代理**：脚本调用 cf 前会自动检测本机代理，依次看 `CLOUDFLARE_PROXY`（可选，填代理地址即强制使用，填 `off` 关闭）、环境变量 `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY`、Windows 系统代理，并确认代理端口在监听。有可用代理时让 cf 经代理请求（日志打印「cf 经代理 …」），否则直连并说明原因。这依赖 Node 支持 `--use-env-proxy`，不支持时 cf 直连；运行时 Node 打印的 `EnvHttpProxyAgent is experimental` 警告属正常现象。
-- **同步固定排除** `.user.ini` 与 `.well-known/**`：它们是服务器上的系统文件（防跨站配置、证书验证），不是构建产物，rclone sync 时两端都不碰。
-- 脏工作区可部署，但口头提醒可能把未完成改动上线。
-
-### 4. 构建（整站部署时）
-
-在仓库根目录：
-
-1. 读 `package.json` 的 `scripts`。
-2. 若用户未要求跳过构建：优先 `build-only`，否则 `build`。用项目包管理器执行（`pnpm` / `npm` / `yarn`）。
-3. Windows / pnpm：若项目自带部署脚本，用 `pnpm run deploy` / `npm run deploy`，**不要**写 `pnpm deploy`（pnpm 内置子命令）。
-4. **默认推荐**：本 skill 的「自检构建 + skill 脚本」，不强行调用项目内可能绑死路径的 `actions/deploy.js`，除非用户明确要求。
-
-### 5. 执行脚本
-
-脚本路径相对本 skill 目录。首次使用先在 `scripts/` 下执行一次 `npm install`。
+脚本位于 `<skill-dir>/scripts/`，无需 `npm install`：
 
 ```bash
-# 整站：同步 + 可选 CDN（cwd = 仓库根）
-node scripts/deploy.js --cwd <repoRoot>
+# 整站：rclone sync（固定排除 .user.ini 与 .well-known/**）+ 可选 CDN 刷新
+node "<skill-dir>/scripts/deploy.mjs" --cwd <repoRoot>
 
-# 跳过 CDN
-node scripts/deploy.js --cwd <repoRoot> --skip-cdn
+# 仅同步、跳过 CDN
+node "<skill-dir>/scripts/deploy.mjs" --cwd <repoRoot> --skip-cdn
 
 # 指定 env 文件
-node scripts/deploy.js --cwd <repoRoot> --env <path-to-.env>
+node "<skill-dir>/scripts/deploy.mjs" --cwd <repoRoot> --env <path-to-.env>
 
-# 仅刷新 CDN（缺配置或失败则非 0 退出）
-node scripts/refresh-cdn.js --cwd <repoRoot>
+# 仅刷新 CDN（未配置或失败则非 0 退出）
+node "<skill-dir>/scripts/refresh-cdn.mjs" --cwd <repoRoot>
 ```
 
-### 6. 成功标志
+- **Cloudflare 刷新**：脚本自动检测 `CLOUDFLARE_PROXY` / 环境变量 / Windows 系统代理并探测端口连通性，可用时自动经代理调用 `cf`。
+- **腾讯云备用刷新**：未配 `CLOUDFLARE_ZONE` 但配了 `CDN_SECRET_ID`、`CDN_SECRET_KEY`、`CDN_FLUSH_PATHS` 时，脚本自动用原生 `crypto` + `fetch` 提交路径刷新。
 
-- 部署：日志出现 `🎉 部署全流程结束！`。若警告「跳过 CDN 刷新」，同步仍成功；用户要刷 CDN 时再补齐配置后跑 `refresh-cdn.js`。
-- 部署流程里 CDN API 失败默认只打错误日志，**不**把整次部署标失败（与历史行为一致）。
-- 单独 `refresh-cdn.js` 失败则退出码非 0。
+## 5. 成功标志
 
-## 安全边界
-
-- 不把 `CDN_SECRET_*`、rclone remote 凭据读进对话。
-- 可代装 rclone；不可代跑交互式 `rclone config`。
-- 不提交 `actions/.env`。
-
-## 依赖
-
-- 本机：`rclone`（可按本 skill 流程安装）、Node.js；启用 Cloudflare 刷新还需 `cf` CLI（`npm i -g cf`）并 `cf auth login`；cf 走代理还需要 Node 支持 `--use-env-proxy`（较新的版本才有，脚本会自动判断）
-- skill 脚本：`scripts/package.json` 内的 `dotenv`、`tencentcloud-sdk-nodejs-cdn`
-- 项目：`actions/.env`（见 `references/config_template.env`）
+- 整站部署：日志输出 `🎉 部署全流程结束！`（部署中 CDN 刷新失败只记错不阻断主流程，可后续单独跑 `refresh-cdn.mjs`）。
+- 单独刷新 CDN：退出码为 `0`。

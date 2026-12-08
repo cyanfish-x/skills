@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * refresh-cdn.js — 仅刷新 CDN 缓存：优先 Cloudflare（cf CLI，需 CLOUDFLARE_ZONE），其次腾讯云（需 CDN_* 配置）。
+ * refresh-cdn.mjs — 仅刷新 CDN 缓存（Cloudflare cf CLI / 腾讯云备用）。
  *
  * 用法:
- *   node refresh-cdn.js [--cwd <projectRoot>] [--env <envFile>]
+ *   node refresh-cdn.mjs [--cwd <projectRoot>] [--env <envFile>]
  */
 
 import {
@@ -12,15 +12,13 @@ import {
   loadEnv,
   loadDeployConfig,
   refreshCdn,
-} from "./common.js"
+} from "./common.mjs"
 
 function printHelp() {
-  console.log(`Usage: node refresh-cdn.js [--cwd <projectRoot>] [--env <envFile>]
+  console.log(`Usage: node refresh-cdn.mjs [--cwd <projectRoot>] [--env <envFile>]
 
   --cwd  Project root (default: process.cwd()). Env defaults to <cwd>/actions/.env
   --env  Explicit path to .env
-
-Fails with non-zero exit if CDN config is missing or the API call fails.
 `)
 }
 
@@ -32,8 +30,7 @@ async function main() {
   }
 
   try {
-    const envPath = resolveEnvPath(options)
-    loadEnv(envPath)
+    loadEnv(resolveEnvPath(options))
     const config = loadDeployConfig()
     await refreshCdn(config, { strict: true })
   } catch (error) {

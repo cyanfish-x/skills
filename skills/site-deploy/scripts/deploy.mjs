@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * deploy.js — rclone 增量同步本地构建产物，可选 CDN 缓存刷新（Cloudflare / 腾讯云）。
+ * deploy.mjs — rclone 增量同步本地构建产物，可选 CDN 缓存刷新（Cloudflare / 腾讯云）。
  *
  * 用法:
- *   node deploy.js [--cwd <projectRoot>] [--env <envFile>] [--skip-cdn]
+ *   node deploy.mjs [--cwd <projectRoot>] [--env <envFile>] [--skip-cdn]
  */
 
 import {
@@ -12,17 +12,16 @@ import {
   loadEnv,
   loadDeployConfig,
   assertSyncConfig,
-  ensureRemoteDir,
   syncFilesByRclone,
   refreshCdn,
-} from "./common.js"
+} from "./common.mjs"
 
 function printHelp() {
-  console.log(`Usage: node deploy.js [--cwd <projectRoot>] [--env <envFile>] [--skip-cdn]
+  console.log(`Usage: node deploy.mjs [--cwd <projectRoot>] [--env <envFile>] [--skip-cdn]
 
   --cwd       Project root (default: process.cwd()). Env defaults to <cwd>/actions/.env
   --env       Explicit path to .env
-  --skip-cdn  Sync only; do not purge CDN cache (Cloudflare / Tencent)
+  --skip-cdn  Sync only; do not purge CDN cache
 `)
 }
 
@@ -34,12 +33,10 @@ async function main() {
   }
 
   try {
-    const envPath = resolveEnvPath(options)
-    loadEnv(envPath)
+    loadEnv(resolveEnvPath(options))
     const config = loadDeployConfig()
     assertSyncConfig(config, { cwd: options.cwd })
 
-    await ensureRemoteDir(config)
     await syncFilesByRclone(config)
 
     if (options.skipCdn) {
