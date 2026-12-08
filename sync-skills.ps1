@@ -127,4 +127,30 @@ if (Test-Path -LiteralPath $AgySkillsDir) {
   }
 }
 
-Write-Host "`n🎉 双端同步完成（共 $($SkillMap.Count) 个技能）" -ForegroundColor Cyan
+# 3) 同步全局规则 -> $HOME\.gemini\GEMINI.md
+$GlobalRuleSrc = Join-Path $RepoRoot "rules\GEMINI.md"
+$GlobalRuleDst = Join-Path $HOME ".gemini\GEMINI.md"
+if (Test-Path -LiteralPath $GlobalRuleSrc -PathType Leaf) {
+  Write-Host "`n=== [3/3] 同步全局规则 -> $GlobalRuleDst ===" -ForegroundColor Cyan
+  $needCopy = $true
+  if (Test-Path -LiteralPath $GlobalRuleDst -PathType Leaf) {
+    $srcHash = (Get-FileHash -LiteralPath $GlobalRuleSrc -Algorithm SHA256).Hash
+    $dstHash = (Get-FileHash -LiteralPath $GlobalRuleDst -Algorithm SHA256).Hash
+    if ($srcHash -eq $dstHash) {
+      $needCopy = $false
+      Write-Host "  [无变更] GEMINI.md" -ForegroundColor DarkGray
+    }
+  }
+  if ($needCopy) {
+    if ($DryRun) {
+      Write-Host "  [DRY-RUN] Copy $GlobalRuleSrc -> $GlobalRuleDst" -ForegroundColor DarkGray
+    }
+    else {
+      New-Item -ItemType Directory -Force -Path (Split-Path $GlobalRuleDst) | Out-Null
+      Copy-Item -LiteralPath $GlobalRuleSrc -Destination $GlobalRuleDst -Force
+      Write-Host "  [已更新] GEMINI.md" -ForegroundColor Green
+    }
+  }
+}
+
+Write-Host "`n🎉 同步完成（共 $($SkillMap.Count) 个技能）" -ForegroundColor Cyan
