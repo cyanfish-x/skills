@@ -17,6 +17,7 @@ $ErrorActionPreference = "Stop"
 # 启用的技能清单（相对仓库根目录；新增/停用技能只需改这里）
 $EnabledSkills = @(
   "skills\frontend-debug"
+  "skills\graphics-review"
   "skills\image-compress"
   "skills\living-context"
   "skills\npm-release"
