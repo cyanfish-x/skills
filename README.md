@@ -20,7 +20,6 @@ design/            living-context 的版本设计笔记（非 skill）
 
 | Skill                                   | 说明                                                                      |
 | --------------------------------------- | ----------------------------------------------------------------------- |
-| [cyanfish-write](skills/cyanfish-write) | 青花鱼博客（Hexo）写作风格指南：口语化、类比、结构规范，含语句通顺与去 AI 味自查                            |
 | [frontend-debug](skills/frontend-debug) | 前端浏览器 bug 的假设驱动调试：注入埋点 → 用户复现 → 读日志验证/证伪猜想，迭代定位根因                       |
 | [image-compress](skills/image-compress) | 用 sharp 压缩图片；`--max-bytes` 时自动降质量逼近目标体积，格式转换与缩放仅在明确要求时进行                |
 | [living-context](skills/living-context) | 项目知识的检索、核验与局部维护：复用非显然约束与历史决策，按需沉淀高价值根因与结论                               |
