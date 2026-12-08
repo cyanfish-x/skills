@@ -1,16 +1,17 @@
 # skills
 
-个人 AI agent skill 集合，配合 ZCode、Claude Code 等遵循 `~/.agents/skills/`
-目录约定的 agent 使用。本机通过 junction 把仓库里的 skill 目录链接到
-`~/.agents/skills/` 下完成启用，由 `scripts/` 下的脚本统一维护。
+个人 AI agent skill 集合，配合 Antigravity（AGY）、ZCode、Claude Code 等使用。
+通过根目录的 [sync-skills.ps1](sync-skills.ps1)（或双击 [sync-skills.bat](sync-skills.bat)）一键双端同步：
+- `~/.agents/skills/`：建立 NTFS Junction（通用 Agent 消费侧）
+- `~/.gemini/antigravity/skills/`：`robocopy /MIR` 实体镜像（AGY 消费侧）
 
 ## 目录结构
 
 ```
 skills/            自研 skill（每个子目录一个，含 SKILL.md）
 agent-skills/      上游 addyosmani/agent-skills 的 git 子模块（只存指针，不复制内容）
-agent-skills.conf  从上游启用的 skill 清单
-scripts/           junction 同步等维护脚本
+sync-skills.ps1    双端技能一键同步脚本（维护 $EnabledSkills 清单）
+sync-skills.bat    Windows 一键双击入口
 agents/            子 agent 定义
 design/            living-context 的版本设计笔记（非 skill）
 ```
@@ -34,41 +35,26 @@ design/            living-context 的版本设计笔记（非 skill）
 ## 引用上游 skill（agent-skills 子模块）
 
 [agent-skills](agent-skills) 是指向 [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)
-的 git 子模块，仓库里只保存一个 commit 指针。实际启用哪些 skill 由
-[agent-skills.conf](agent-skills.conf) 决定，每行一个目录名，`#` 开头为注释：
-
-```conf
-api-and-interface-design
-code-review-and-quality
-code-simplification
-interview-me
-```
-
-运行 [scripts/link-agent-skills.sh](scripts/link-agent-skills.sh) 把清单内的 skill
-以 junction 链接到 `~/.agents/skills/`，不在清单里的上游 skill 不会被启用。
+的 git 子模块，仓库里只保存一个 commit 指针。实际启用的自研与上游 skill 清单统一在
+[sync-skills.ps1](sync-skills.ps1) 的 `$EnabledSkills` 中维护，不在清单里的上游 skill 不会被同步。
 
 ## 常用操作
 
-```bash
+```powershell
 # 新机器初始化
 git clone --recurse-submodules https://github.com/cyanfish-x/skills.git
-./scripts/link-local-skills.sh     # 启用全部自研 skill
-./scripts/link-agent-skills.sh     # 启用清单内的上游 skill
+.\sync-skills.ps1              # 一键双端同步（或 .\sync-skills.ps1 -DryRun 预览）
 
-# 新增/删除自研 skill：在 skills/ 下增删目录后同步
-./scripts/link-local-skills.sh [--check]
+# 新增/删除 skill：更新 skills/ 与 sync-skills.ps1 中的 $EnabledSkills 后同步
+.\sync-skills.ps1
 
-# 增减启用的上游 skill：编辑 agent-skills.conf 后同步
-./scripts/link-agent-skills.sh [--check]
-
-# 跟进上游更新（已建的 junction 无需变动）
+# 跟进上游更新
 git submodule update --remote agent-skills
 git add agent-skills && git commit
+.\sync-skills.ps1
 ```
 
-两个脚本面向 Windows（Git Bash 调 PowerShell 创建 junction），重复执行幂等；
-只增删指向本仓库的 junction，其他链接和实体目录一律不动。自研 skill 修改后
-直接 commit 即可，junction 指向仓库目录，改动即时生效。
+脚本面向 Windows PowerShell，重复执行幂等；只管理清单内的 Junction（不覆盖第三方实体目录）与 AGY 镜像目录。自研 skill 修改后、`~/.agents/skills/` 通过 Junction 即时生效，AGY 侧镜像再跑一次 `.\sync-skills.ps1` 即可更新。
 
 ## 子 agent（agents/）
 
