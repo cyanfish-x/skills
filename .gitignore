@@ -1,2 +1,4 @@
 # WorkBuddy 本地记忆（会话日志，不属于项目文件）
 .workbuddy/memory/
+
+node_modules

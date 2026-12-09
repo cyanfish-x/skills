@@ -17,6 +17,7 @@ $ErrorActionPreference = "Stop"
 # 启用的技能清单（相对仓库根目录；新增/停用技能只需改这里）
 $EnabledSkills = @(
   "skills\frontend-debug"
+  "skills\graphics-review"
   "skills\image-compress"
   "skills\living-context"
   "skills\npm-release"
@@ -127,4 +128,35 @@ if (Test-Path -LiteralPath $AgySkillsDir) {
   }
 }
 
-Write-Host "`n🎉 双端同步完成（共 $($SkillMap.Count) 个技能）" -ForegroundColor Cyan
+# 3) 同步全局规则 -> AGY ($HOME\.gemini\GEMINI.md) + ZCode ($HOME\.zcode\AGENTS.md)
+$GlobalRuleSrc = Join-Path $RepoRoot "rules\AGENTS.md"
+$GlobalRuleTargets = @(
+  (Join-Path $HOME ".gemini\GEMINI.md")
+  (Join-Path $HOME ".zcode\AGENTS.md")
+)
+if (Test-Path -LiteralPath $GlobalRuleSrc -PathType Leaf) {
+  Write-Host "`n=== [3/3] 同步全局规则 (AGY + ZCode) ===" -ForegroundColor Cyan
+  $srcHash = (Get-FileHash -LiteralPath $GlobalRuleSrc -Algorithm SHA256).Hash
+  foreach ($dst in $GlobalRuleTargets) {
+    $needCopy = $true
+    if (Test-Path -LiteralPath $dst -PathType Leaf) {
+      $dstHash = (Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash
+      if ($srcHash -eq $dstHash) {
+        $needCopy = $false
+        Write-Host "  [无变更] $dst" -ForegroundColor DarkGray
+      }
+    }
+    if ($needCopy) {
+      if ($DryRun) {
+        Write-Host "  [DRY-RUN] Copy $GlobalRuleSrc -> $dst" -ForegroundColor DarkGray
+      }
+      else {
+        New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null
+        Copy-Item -LiteralPath $GlobalRuleSrc -Destination $dst -Force
+        Write-Host "  [已更新] $dst" -ForegroundColor Green
+      }
+    }
+  }
+}
+
+Write-Host "`n🎉 同步完成（共 $($SkillMap.Count) 个技能）" -ForegroundColor Cyan
