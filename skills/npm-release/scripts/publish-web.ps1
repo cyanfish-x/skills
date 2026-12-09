@@ -105,10 +105,16 @@ if (-not $NoProxy) {
 $exitCode = 0
 try {
   if (-not $SkipAddUser) {
-    Write-Host "`n[1/2] 浏览器登录写入临时发布 token..." -ForegroundColor Cyan
-    & npm adduser --auth-type=web --registry $Registry
-    if ($LASTEXITCODE -ne 0) {
-      throw "npm adduser 失败 (退出码: $LASTEXITCODE)"
+    $currentUser = (& npm whoami --registry $Registry 2>$null | Select-Object -First 1)
+    if ($LASTEXITCODE -eq 0 -and $currentUser) {
+      Write-Host "`n[1/2] 已登录 npm 账号 ($($currentUser.Trim()))，复用现有登录状态" -ForegroundColor DarkGray
+    }
+    else {
+      Write-Host "`n[1/2] 未检测到有效登录，拉起浏览器写入临时发布 token..." -ForegroundColor Cyan
+      & npm adduser --auth-type=web --registry $Registry
+      if ($LASTEXITCODE -ne 0) {
+        throw "npm adduser 失败 (退出码: $LASTEXITCODE)"
+      }
     }
   }
 
