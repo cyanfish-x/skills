@@ -19,15 +19,15 @@ design/            living-context 的版本设计笔记（非 skill）
 ## 自研 skill
 
 
-| Skill                                   | 说明                                                                      |
-| --------------------------------------- | ----------------------------------------------------------------------- |
-| [frontend-debug](skills/frontend-debug) | 前端浏览器 bug 的假设驱动调试：注入埋点 → 用户复现 → 读日志验证/证伪猜想，迭代定位根因                       |
-| [image-compress](skills/image-compress) | 用 sharp 压缩图片；`--max-bytes` 时自动降质量逼近目标体积，格式转换与缩放仅在明确要求时进行                |
-| [living-context](skills/living-context) | 项目知识的检索、核验与局部维护：复用非显然约束与历史决策，按需沉淀高价值根因与结论                               |
-| [npm-release](skills/npm-release)       | 通用 npm 发版助手：识别包管理器与发版脚本，bump semver、整理 CHANGELOG、打 tag、建 GitHub Release |
-| [site-deploy](skills/site-deploy)       | 前端站点部署：构建产物经 rclone 增量同步到服务器，可选腾讯云 CDN 路径刷新                             |
-| [tellux-use](skills/tellux-use)         | Tellux 0.2 API 参考（已过期，0.3 起请改用 tellux 仓库内的 skill）                       |
-| [weekly-report](skills/weekly-report)   | 按本机 git 账户上周（或指定区间）的提交生成中文工作周报，按功能模块分组润色                                |
+| Skill                                     | 说明                                                                      |
+| ----------------------------------------- | ----------------------------------------------------------------------- |
+| [frontend-debug](skills/frontend-debug)   | 前端浏览器 bug 的假设驱动调试：注入埋点 → 用户复现 → 读日志验证/证伪猜想，迭代定位根因                       |
+| [graphics-review](skills/graphics-review) | 面向 Three.js / WebGPU / TSL / WebGL2 的图形学六维专项审查清单                        |
+| [image-compress](skills/image-compress)   | 用 sharp 压缩图片；`--max-bytes` 时自动降质量逼近目标体积，格式转换与缩放仅在明确要求时进行                |
+| [living-context](skills/living-context)   | 项目知识的检索、核验与局部维护：复用非显然约束与历史决策，按需沉淀高价值根因与结论                               |
+| [npm-release](skills/npm-release)         | 通用 npm 发版助手：识别包管理器与发版脚本，bump semver、整理 CHANGELOG、打 tag、建 GitHub Release |
+| [site-deploy](skills/site-deploy)         | 前端站点部署：构建产物经 rclone 增量同步到服务器，可选腾讯云 CDN 路径刷新                             |
+| [weekly-report](skills/weekly-report)     | 按本机 git 账户上周（或指定区间）的提交生成中文工作周报，按功能模块分组润色                                |
 
 
 
