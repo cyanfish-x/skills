@@ -1,8 +1,8 @@
 ﻿<#
 .SYNOPSIS
   一键将本仓库启用的技能清单双端同步到本机消费侧：
-    1) $HOME\.agents\skills               -> NTFS Junction（通用 Agent 消费侧）
-    2) $HOME\.gemini\antigravity\skills   -> robocopy /MIR 实体镜像（AGY 专用，绕过 Junction 忽略）
+    1) $HOME\.agents\skills              -> NTFS Junction（通用 Agent 消费侧）
+    2) $HOME\.gemini\config\skills.json  -> 声明式挂载仓库源码目录（AGY 专用，免拷贝且随仓库实时生效）
 .EXAMPLE
   .\sync-skills.ps1
   .\sync-skills.ps1 -DryRun
@@ -30,7 +30,8 @@ $EnabledSkills = @(
 
 $RepoRoot = $PSScriptRoot
 $AgentsSkillsDir = Join-Path $HOME ".agents\skills"
-$AgySkillsDir = Join-Path $HOME ".gemini\antigravity\skills"
+$AgyConfigDir = Join-Path $HOME ".gemini\config"
+$AgySkillsJsonPath = Join-Path $AgyConfigDir "skills.json"
 
 # 解析清单并校验源目录
 $SkillMap = [ordered]@{}
@@ -48,7 +49,7 @@ foreach ($rel in $EnabledSkills) {
 
 if (-not $DryRun) {
   New-Item -ItemType Directory -Force -Path $AgentsSkillsDir | Out-Null
-  New-Item -ItemType Directory -Force -Path $AgySkillsDir | Out-Null
+  New-Item -ItemType Directory -Force -Path $AgyConfigDir | Out-Null
 }
 
 Write-Host "=== [1/2] 同步 Junction -> $AgentsSkillsDir ===" -ForegroundColor Cyan
@@ -97,34 +98,47 @@ if (Test-Path -LiteralPath $AgentsSkillsDir) {
   }
 }
 
-Write-Host "`n=== [2/2] 镜像实体目录 -> $AgySkillsDir ===" -ForegroundColor Cyan
+Write-Host "`n=== [2/3] 生成 AGY 声明式配置 -> $AgySkillsJsonPath ===" -ForegroundColor Cyan
+$GroupedEntries = [ordered]@{}
 foreach ($entry in $SkillMap.GetEnumerator()) {
   $name = $entry.Key
   $src = $entry.Value
-  $dst = Join-Path $AgySkillsDir $name
-
-  if ($DryRun) {
-    Write-Host "  [DRY-RUN] robocopy /MIR $src -> $dst" -ForegroundColor DarkGray
-    continue
+  $parentDir = (Split-Path -Path $src -Parent) -replace '\\', '/'
+  if (-not $GroupedEntries.Contains($parentDir)) {
+    $GroupedEntries[$parentDir] = New-Object System.Collections.Generic.List[string]
   }
-
-  $null = & robocopy $src $dst /MIR /XD .git node_modules __pycache__ /XF .DS_Store /NFL /NDL /NJH /NJS /NP
-  if ($LASTEXITCODE -ge 8) {
-    throw "robocopy 同步 $name 失败，退出码: $LASTEXITCODE"
-  }
-  $status = if ($LASTEXITCODE -eq 0) { "无变更" } else { "已更新" }
-  Write-Host "  [$status] $name" -ForegroundColor Green
+  $GroupedEntries[$parentDir].Add($name)
 }
 
-# 清理 AGY 镜像目录中已不在清单里的技能
-if (Test-Path -LiteralPath $AgySkillsDir) {
-  foreach ($dir in (Get-ChildItem -LiteralPath $AgySkillsDir -Directory -Force)) {
-    if (-not $SkillMap.Contains($dir.Name)) {
-      Write-Host "  [PRUNE] 移除过期 AGY 镜像: $($dir.Name)" -ForegroundColor Magenta
-      if (-not $DryRun) {
-        Remove-Item -LiteralPath $dir.FullName -Recurse -Force
-      }
-    }
+$EntriesArray = @()
+foreach ($group in $GroupedEntries.GetEnumerator()) {
+  $EntriesArray += [ordered]@{
+    path         = $group.Key
+    include_only = [string[]]$group.Value.ToArray()
+  }
+}
+
+$SkillsJsonObj = [ordered]@{
+  entries = @($EntriesArray)
+}
+$JsonContent = ($SkillsJsonObj | ConvertTo-Json -Depth 5) + "`n"
+
+if ($DryRun) {
+  Write-Host "  [DRY-RUN] 拟写入 $AgySkillsJsonPath :" -ForegroundColor DarkGray
+  Write-Host $JsonContent -ForegroundColor DarkGray
+}
+else {
+  $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+  $ExistingContent = if (Test-Path -LiteralPath $AgySkillsJsonPath -PathType Leaf) {
+    [System.IO.File]::ReadAllText($AgySkillsJsonPath, $Utf8NoBom)
+  } else { $null }
+
+  if ($ExistingContent -eq $JsonContent) {
+    Write-Host "  [无变更] $AgySkillsJsonPath" -ForegroundColor DarkGray
+  }
+  else {
+    [System.IO.File]::WriteAllText($AgySkillsJsonPath, $JsonContent, $Utf8NoBom)
+    Write-Host "  [已更新] $AgySkillsJsonPath（$($EntriesArray.Count) 组目录，共 $($SkillMap.Count) 个技能）" -ForegroundColor Green
   }
 }
 
