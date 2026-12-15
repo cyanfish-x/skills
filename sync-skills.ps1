@@ -18,7 +18,6 @@ $ErrorActionPreference = "Stop"
 $EnabledSkills = @(
   "skills\frontend-debug"
   "skills\graphics-review"
-  "skills\image-compress"
   "skills\living-context"
   "skills\npm-release"
   "skills\site-deploy"

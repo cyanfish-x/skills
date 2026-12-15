@@ -21,36 +21,36 @@ description: 生成中文工作周报。自动识别当前工作区的 git 仓�
 
 ### 2. 采集并按模块分组（运行脚本）
 
-运行 `scripts/gather_weekly_commits.py`：抓取提交、过滤 merge、用**通用启发式**按业务模块归类、输出 JSON。
+运行 [gather_weekly_commits.py](./scripts/gather_weekly_commits.py)：抓取提交、过滤 merge、用**通用启发式**按业务模块归类、输出 JSON。
 
 默认范围 = **上一自然周（周一~周日）**。模块提取启发式自动适配：monorepo（packages/apps/services）、前端（src/pages、views、modules）、Next.js（src/app）、通用 `src/<m>/` 等。
 
-常用参数：
+常用参数（`<skill-dir>` 为本 skill 所在目录）：
 
 ```bash
 # 默认：当前工作区 + 上一自然周 + 自动作者
-python scripts/gather_weekly_commits.py
+python "<skill-dir>/scripts/gather_weekly_commits.py"
 
 # 多仓库：扫描工作区下所有 git 仓库（推荐用于多项目工作区）
-python scripts/gather_weekly_commits.py --repo-dir D:/work
-python scripts/gather_weekly_commits.py --repo-dir D:/work --no-cache   # 禁用缓存
-python scripts/gather_weekly_commits.py --repo-dir D:/work --jobs 4
+python "<skill-dir>/scripts/gather_weekly_commits.py" --repo-dir D:/work
+python "<skill-dir>/scripts/gather_weekly_commits.py" --repo-dir D:/work --no-cache   # 禁用缓存
+python "<skill-dir>/scripts/gather_weekly_commits.py" --repo-dir D:/work --jobs 4
 
 # 本自然周 / 最近 N 天 / 指定区间
-python scripts/gather_weekly_commits.py --week this
-python scripts/gather_weekly_commits.py --days 7
-python scripts/gather_weekly_commits.py --since 2026-07-06 --until 2026-07-12
+python "<skill-dir>/scripts/gather_weekly_commits.py" --week this
+python "<skill-dir>/scripts/gather_weekly_commits.py" --days 7
+python "<skill-dir>/scripts/gather_weekly_commits.py" --since 2026-07-06 --until 2026-07-12
 
 # 指定仓库 / 作者
-python scripts/gather_weekly_commits.py --repo /path/to/repo
-python scripts/gather_weekly_commits.py --author zhang@xx.com
-python scripts/gather_weekly_commits.py --author 张三 --author-by name
+python "<skill-dir>/scripts/gather_weekly_commits.py" --repo /path/to/repo
+python "<skill-dir>/scripts/gather_weekly_commits.py" --author zhang@xx.com
+python "<skill-dir>/scripts/gather_weekly_commits.py" --author 张三 --author-by name
 
 # 项目结构特殊、启发式不准时，用正则覆盖（需含1个捕获组）
-python scripts/gather_weekly_commits.py --module-regex 'com/(\w+)/'
+python "<skill-dir>/scripts/gather_weekly_commits.py" --module-regex 'com/(\w+)/'
 ```
 
-脚本 **stdout 输出 JSON**（机器读取），stderr 输出一行人可读摘要。只解析 stdout 的 JSON。脚本路径相对本 skill 目录：`scripts/gather_weekly_commits.py`。
+脚本 **stdout 输出 JSON**（机器读取），stderr 输出一行人可读摘要，只解析 stdout 的 JSON。
 
 **日期口径（强制）**：周报按 IDE / git 时间线显示的日期，即 **author date**，不以 rebase 后的 committer date 为准。`git log --since/--until` 默认按 committer date，rebase 会把上周提交算进本周；脚本已按 author date 二次过滤。撰写前仍须核对：每条采用的提交，其 JSON `date` 必须落在 `range.since`～`range.until`；`date` 早于区间的提交视为上周工作，禁止写入本周周报。
 
@@ -66,13 +66,10 @@ JSON 结构关键字段：
 
 ### 3. 撰写周报
 
-读取 `references/report_guide.md` 获取：模块名→中文名的通用推断法、撰写要点、输出格式与周报模板。关键规则：
+先读取 [report_guide.md](./references/report_guide.md) 获取模块名推断表、撰写要点、模板与真实示例。核心约束：
 
-- **模块名转中文**：优先用 commit message 里的中文业务词；目录名是英文/拼音时合理翻译（详见 references 的对照表）；拿不准就保留原 key，**不要杜撰**。
-- **分项目编号汇报**：每个活跃仓库一节 `【项目中文名】`，条目按（1）（2）… 编号，模块/功能名用「」标注；单项目 3~6 条。
-- **合并润色**：同一功能多次提交合并为一条，去重，动宾短句（"完成/修复/优化…"开头，子项用"、"和"及"连接），不照搬 commit 列表。
-- **领导汇报口径**：默认面向领导汇报——不保留技术细节（接口/数据结构、实现术语、组件库、配置类改动），用业务视角写用户可感知的成果，同类改动合并成大条目，突出工作量与工作内容（详见 references 撰写要点第 7 条与真实示例）。
-- **简短客观**：每条一行，只写已完成的工作。
+- **模块名不杜撰**：优先取 commit 中的中文业务词或按指南翻译，拿不准保留原 `key`。
+- **分项目编号 + 领导业务口径**：每个活跃仓库一节 `【项目中文名】`，按（1）（2）… 编号（单项目 3~6 条），把技术细节概括为领导能听懂的业务语言（输出前自检：无接口、库名、代码概念等技术术语，纯工程改动合并或省略，只写已完成工作）。
 
 ### 4. 输出
 
