@@ -142,14 +142,16 @@ else {
   }
 }
 
-# 3) 同步全局规则 -> AGY ($HOME\.gemini\GEMINI.md) + ZCode ($HOME\.zcode\AGENTS.md)
+# 3) 同步全局规则 -> AGY ($HOME\.gemini\GEMINI.md) + ZCode ($HOME\.zcode\AGENTS.md) + Codex ($HOME\.codex\AGENTS.md) + Claude ($HOME\.claude\CLAUDE.md)
 $GlobalRuleSrc = Join-Path $RepoRoot "rules\AGENTS.md"
 $GlobalRuleTargets = @(
   (Join-Path $HOME ".gemini\GEMINI.md")
   (Join-Path $HOME ".zcode\AGENTS.md")
+  (Join-Path $HOME ".codex\AGENTS.md")
+  (Join-Path $HOME ".claude\CLAUDE.md")
 )
 if (Test-Path -LiteralPath $GlobalRuleSrc -PathType Leaf) {
-  Write-Host "`n=== [3/3] 同步全局规则 (AGY + ZCode) ===" -ForegroundColor Cyan
+  Write-Host "`n=== [3/3] 同步全局规则 (AGY + ZCode + Codex + Claude) ===" -ForegroundColor Cyan
   $srcHash = (Get-FileHash -LiteralPath $GlobalRuleSrc -Algorithm SHA256).Hash
   foreach ($dst in $GlobalRuleTargets) {
     $needCopy = $true
