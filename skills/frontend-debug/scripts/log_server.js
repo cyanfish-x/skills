@@ -78,6 +78,15 @@ function createServer(port) {
       return;
     }
 
+    // 优雅停服端点：POST /shutdown
+    if (req.method === "POST" && req.url === "/shutdown") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true }));
+      server.close(() => process.exit(0));
+      setTimeout(() => process.exit(0), 200).unref();
+      return;
+    }
+
     // 只接受 POST /ingest*
     if (req.method !== "POST" || !req.url.startsWith("/ingest")) {
       res.writeHead(404);
