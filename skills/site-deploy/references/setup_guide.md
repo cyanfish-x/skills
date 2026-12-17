@@ -75,7 +75,9 @@ rclone listremotes
 | `CDN_FLUSH_PATHS` | CDN 时 | 逗号分隔的刷新 URL/路径 |
 | `CDN_REGION` | 否 | 默认 `ap-chengdu` |
 
-**安全**：`.env` 加入 `.gitignore`；不要把密钥贴进聊天或 commit。
+**安全**：`.env` 与 `.env.*` 加入 `.gitignore`（保留 `.env.example` 模板）；不要把密钥贴进聊天或 commit。
+
+**多环境**：需要区分生产/测试时，复制为 `actions/.env.prod`、`actions/.env.test` 等，分别填写 `REMOTE_DIR` 等配置；执行脚本时用 `--env prod` / `--env test` 切换（等价于读取 `<cwd>/actions/.env.<name>`）。
 
 ## 4. skill 脚本依赖
 
@@ -92,9 +94,10 @@ npm install
 在仓库根（或对 `--cwd` 传入仓库根）：
 
 ```bash
-node <skill>/scripts/deploy.js --cwd .
-node <skill>/scripts/deploy.js --cwd . --skip-cdn
-node <skill>/scripts/refresh-cdn.js --cwd .
+node <skill>/scripts/deploy.mjs --cwd .
+node <skill>/scripts/deploy.mjs --cwd . --env prod
+node <skill>/scripts/deploy.mjs --cwd . --skip-cdn
+node <skill>/scripts/refresh-cdn.mjs --cwd .
 ```
 
-`--env` 可指向非默认的 env 文件（默认 `<cwd>/actions/.env`）。
+`--env` 传环境名（如 `prod`/`test`）时读取 `<cwd>/actions/.env.<name>`；传路径（含 `/`、`\` 或以 `.` 开头）时按文件路径解析；都不传默认 `<cwd>/actions/.env`。也可用环境变量 `DEPLOY_ENV` 指定环境名。

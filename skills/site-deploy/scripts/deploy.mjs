@@ -3,7 +3,7 @@
  * deploy.mjs — rclone 增量同步本地构建产物，可选 CDN 缓存刷新（Cloudflare / 腾讯云）。
  *
  * 用法:
- *   node deploy.mjs [--cwd <projectRoot>] [--env <envFile>] [--skip-cdn]
+ *   node deploy.mjs [--cwd <projectRoot>] [--env <name|path>] [--skip-cdn] [--dry-run]
  */
 
 import {
@@ -17,11 +17,13 @@ import {
 } from "./common.mjs"
 
 function printHelp() {
-  console.log(`Usage: node deploy.mjs [--cwd <projectRoot>] [--env <envFile>] [--skip-cdn]
+  console.log(`Usage: node deploy.mjs [--cwd <projectRoot>] [--env <name|path>] [--skip-cdn] [--dry-run]
 
   --cwd       Project root (default: process.cwd()). Env defaults to <cwd>/actions/.env
-  --env       Explicit path to .env
+  --env       Environment name (reads <cwd>/actions/.env.<name>, e.g. prod/test)
+              or explicit path to .env file
   --skip-cdn  Sync only; do not purge CDN cache
+  --dry-run   Preview rclone sync changes without modifying remote or purging CDN
 `)
 }
 
@@ -37,7 +39,13 @@ async function main() {
     const config = loadDeployConfig()
     assertSyncConfig(config, { cwd: options.cwd })
 
-    await syncFilesByRclone(config)
+    await syncFilesByRclone(config, { dryRun: options.dryRun })
+
+    if (options.dryRun) {
+      console.log("ℹ️ dry-run 模式，跳过 CDN 刷新")
+      console.log("🎉 部署演练结束！")
+      return
+    }
 
     if (options.skipCdn) {
       console.log("ℹ️ 已指定 --skip-cdn，跳过 CDN 刷新")

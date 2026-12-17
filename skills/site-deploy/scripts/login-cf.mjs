@@ -3,7 +3,7 @@
  * login-cf.mjs — 自动检测本机代理并拉起 `cf auth login` 浏览器 OAuth 授权。
  *
  * 用法:
- *   node login-cf.mjs [--cwd <projectRoot>] [--env <envFile>]
+ *   node login-cf.mjs [--cwd <projectRoot>] [--env <name|path>]
  */
 
 import fs from "node:fs"

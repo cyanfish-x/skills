@@ -11,8 +11,9 @@ import { spawn, spawnSync } from "node:child_process"
 export function parseArgs(argv = process.argv.slice(2)) {
   const options = {
     cwd: process.cwd(),
-    envFile: null,
+    env: null,
     skipCdn: false,
+    dryRun: false,
     help: false,
   }
 
@@ -21,9 +22,11 @@ export function parseArgs(argv = process.argv.slice(2)) {
     if (arg === "--cwd" && argv[i + 1]) {
       options.cwd = path.resolve(argv[++i])
     } else if (arg === "--env" && argv[i + 1]) {
-      options.envFile = path.resolve(argv[++i])
+      options.env = argv[++i]
     } else if (arg === "--skip-cdn") {
       options.skipCdn = true
+    } else if (arg === "--dry-run") {
+      options.dryRun = true
     } else if (arg === "--help" || arg === "-h") {
       options.help = true
     }
@@ -32,16 +35,42 @@ export function parseArgs(argv = process.argv.slice(2)) {
   return options
 }
 
+/**
+ * 解析环境文件路径：
+ * - 未指定 --env（且无 DEPLOY_ENV 环境变量）：<cwd>/actions/.env
+ * - --env <name>：环境名（不含路径分隔符且不以 . 开头），解析为 <cwd>/actions/.env.<name>
+ *   例：--env prod -> actions/.env.prod；--env test -> actions/.env.test
+ * - --env <path>：显式路径（含 / 或 \，或以 . 开头，或绝对路径），按当前工作目录解析（兼容旧用法）
+ */
 export function resolveEnvPath(options) {
-  return options.envFile || path.resolve(options.cwd, "actions", ".env")
+  const raw = options.env || process.env.DEPLOY_ENV || null
+  if (!raw) return path.resolve(options.cwd, "actions", ".env")
+
+  const looksLikePath =
+    raw.includes("/") || raw.includes("\\") || raw.startsWith(".") || path.isAbsolute(raw)
+  if (looksLikePath) return path.resolve(raw)
+
+  return path.resolve(options.cwd, "actions", `.env.${raw}`)
 }
 
 export function loadEnv(envPath) {
   if (!fs.existsSync(envPath)) {
-    throw new Error(`环境文件不存在: ${envPath}`)
+    let candidates = []
+    try {
+      candidates = fs
+        .readdirSync(path.dirname(envPath))
+        .filter((f) => f === ".env" || (f.startsWith(".env.") && !f.endsWith(".example")))
+        .filter((f) => f !== path.basename(envPath))
+        .sort()
+    } catch {
+      /* 目录不存在则不给候选提示 */
+    }
+    const hint = candidates.length ? `；可用环境文件: ${candidates.join(", ")}` : ""
+    throw new Error(`环境文件不存在: ${envPath}${hint}`)
   }
 
   const content = fs.readFileSync(envPath, "utf8").replace(/^\uFEFF/, "")
+  console.log(`ℹ️ 已加载配置: ${envPath}`)
   for (const rawLine of content.split(/\r?\n/)) {
     const line = rawLine.trim()
     if (!line || line.startsWith("#")) continue
@@ -80,6 +109,7 @@ export function loadDeployConfig() {
       remote: process.env.RCLONE_REMOTE,
       transfers: process.env.RCLONE_TRANSFERS || "8",
       checkers: process.env.RCLONE_CHECKERS || "16",
+      excludes: parseList(process.env.RCLONE_EXCLUDES),
     },
     cloudflare: {
       zone: process.env.CLOUDFLARE_ZONE,
@@ -174,26 +204,106 @@ export function runCommand(command, args, options = {}) {
 // 服务器上的系统文件（防跨站配置、SSL 验证），sync 时两端都不碰
 const SYNC_EXCLUDES = [".user.ini", ".well-known/**"]
 
-export async function syncFilesByRclone(config) {
+function normalizeExcludePattern(pattern) {
+  return String(pattern || "")
+    .trim()
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+}
+
+function isExcludedPath(relPosix, excludes) {
+  const name = path.posix.basename(relPosix)
+  for (const raw of excludes) {
+    const pat = normalizeExcludePattern(raw)
+    if (!pat) continue
+    if (pat.endsWith("/**")) {
+      const prefix = pat.slice(0, -3)
+      if (relPosix === prefix || relPosix.startsWith(`${prefix}/`)) return true
+    } else if (relPosix === pat || name === pat) {
+      return true
+    }
+  }
+  return false
+}
+
+function localStats(rootDir, excludes) {
+  let files = 0
+  let bytes = 0
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name)
+      const relPosix = path.relative(rootDir, fullPath).replace(/\\/g, "/")
+      if (isExcludedPath(relPosix, excludes)) continue
+      if (entry.isDirectory()) {
+        walk(fullPath)
+      } else {
+        files += 1
+        bytes += fs.statSync(fullPath).size
+      }
+    }
+  }
+  walk(rootDir)
+  return { files, bytes }
+}
+
+function verifySyncResult(localSource, remoteTarget, excludes) {
+  const local = localStats(localSource, excludes)
+  const res = spawnSync(
+    "rclone",
+    ["size", "--json", remoteTarget, ...excludes.flatMap((pattern) => ["--exclude", pattern])],
+    { encoding: "utf8", shell: false }
+  )
+  if (res.error || res.status !== 0) {
+    throw new Error(`产物对账失败：无法读取远端目录信息（${res.stderr?.trim() || res.error?.message || "未知错误"}）`)
+  }
+
+  let remote
+  try {
+    remote = JSON.parse(res.stdout)
+  } catch {
+    throw new Error("产物对账失败：rclone size 输出非合法 JSON")
+  }
+
+  console.log("\n📋 产物对账:")
+  console.log(`   本地 ${localSource}: ${local.files} 个文件, ${local.bytes} 字节`)
+  console.log(`   远端 ${remoteTarget}: ${remote.count} 个文件, ${remote.bytes} 字节`)
+
+  if (Number(remote.count) !== local.files || Number(remote.bytes) !== local.bytes) {
+    throw new Error("产物对账不一致，请检查远端目录是否存在未被排除的额外文件")
+  }
+  console.log("   ✅ 完全一致")
+}
+
+export async function syncFilesByRclone(config, { dryRun = false } = {}) {
   const remoteTarget = createRemoteTarget(config)
-  console.log(`🔌 确认远程目录 ${config.remoteDir}...`)
-  await runCommand("rclone", ["mkdir", remoteTarget])
+  if (!dryRun) {
+    console.log(`🔌 确认远程目录 ${config.remoteDir}...`)
+    await runCommand("rclone", ["mkdir", remoteTarget])
+  }
 
   const localSource = path.resolve(config.localDir)
-  console.log(`🚀 增量同步 ${localSource} -> ${remoteTarget}`)
-  await runCommand("rclone", [
+  const excludes = [...new Set([...SYNC_EXCLUDES, ...(config.rclone.excludes || [])])]
+  console.log(`🚀 增量同步 ${localSource} -> ${remoteTarget}${dryRun ? "（dry-run 演练，不实际改动）" : ""}`)
+  const syncArgs = [
     "sync",
     localSource,
     remoteTarget,
-    ...SYNC_EXCLUDES.flatMap((pattern) => ["--exclude", pattern]),
+    ...excludes.flatMap((pattern) => ["--exclude", pattern]),
     "--progress",
     "--transfers",
     config.rclone.transfers,
     "--checkers",
     config.rclone.checkers,
     "--fast-list",
-  ])
+  ]
+  if (dryRun) syncArgs.push("--dry-run")
+  await runCommand("rclone", syncArgs)
+  if (dryRun) {
+    console.log("✅ rclone 演练结束，服务器未做任何改动")
+    return
+  }
   console.log("✅ rclone 增量同步完成")
+  verifySyncResult(localSource, remoteTarget, excludes)
 }
 
 // --- Cloudflare 代理检测与刷新 ---

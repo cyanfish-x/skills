@@ -3,7 +3,7 @@
  * refresh-cdn.mjs — 仅刷新 CDN 缓存（Cloudflare cf CLI / 腾讯云备用）。
  *
  * 用法:
- *   node refresh-cdn.mjs [--cwd <projectRoot>] [--env <envFile>]
+ *   node refresh-cdn.mjs [--cwd <projectRoot>] [--env <name|path>]
  */
 
 import {
@@ -15,10 +15,11 @@ import {
 } from "./common.mjs"
 
 function printHelp() {
-  console.log(`Usage: node refresh-cdn.mjs [--cwd <projectRoot>] [--env <envFile>]
+  console.log(`Usage: node refresh-cdn.mjs [--cwd <projectRoot>] [--env <name|path>]
 
   --cwd  Project root (default: process.cwd()). Env defaults to <cwd>/actions/.env
-  --env  Explicit path to .env
+  --env  Environment name (reads <cwd>/actions/.env.<name>, e.g. prod/test)
+         or explicit path to .env file
 `)
 }
 
