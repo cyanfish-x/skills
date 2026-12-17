@@ -6,7 +6,11 @@ import crypto from "node:crypto"
 import fs from "node:fs"
 import net from "node:net"
 import path from "node:path"
+import { fileURLToPath } from "node:url"
 import { spawn, spawnSync } from "node:child_process"
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const ALLOWED_REMOTE_DIRS_FILE = path.resolve(__dirname, "..", "references", "allowed_remote_dirs.txt")
 
 export function parseArgs(argv = process.argv.slice(2)) {
   const options = {
@@ -154,6 +158,58 @@ function assertRcloneReady(remote) {
   }
 }
 
+function normalizePosixDir(rawDir) {
+  const unified = String(rawDir || "").trim().replace(/\\/g, "/")
+  if (!unified) return ""
+  const normalized = path.posix.normalize(unified)
+  return normalized.length > 1 ? normalized.replace(/\/+$/, "") : normalized
+}
+
+export function loadAllowedRemotePrefixes(filePath = ALLOWED_REMOTE_DIRS_FILE) {
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`远端目录白名单文件不存在: ${filePath}`)
+  }
+
+  const lines = fs
+    .readFileSync(filePath, "utf8")
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .map((line) => line.replace(/#.*$/, "").trim())
+    .filter(Boolean)
+    .map((line) => normalizePosixDir(line))
+    .filter(Boolean)
+
+  if (lines.length === 0) {
+    throw new Error(`远端目录白名单为空，请先在 ${filePath} 中配置允许的目录前缀`)
+  }
+  return [...new Set(lines)]
+}
+
+export function assertSafeRemoteDir(remoteDir, whitelistPath = ALLOWED_REMOTE_DIRS_FILE) {
+  const raw = String(remoteDir || "").trim()
+  if (!raw || /^([\\/]+|\.{1,2}|~)$/.test(raw)) {
+    throw new Error(`危险的 REMOTE_DIR (${raw})，已中止以防误删服务器根目录`)
+  }
+
+  const normalized = normalizePosixDir(raw)
+  const prefixes = loadAllowedRemotePrefixes(whitelistPath)
+
+  for (const prefix of prefixes) {
+    if (normalized === prefix) {
+      throw new Error(
+        `危险的 REMOTE_DIR (${raw})：禁止直接部署到白名单根目录 ${prefix}，请指定其子目录（如 ${prefix}/my-site）`
+      )
+    }
+    if (prefix === "/" ? normalized.startsWith("/") : normalized.startsWith(`${prefix}/`)) {
+      return normalized
+    }
+  }
+
+  throw new Error(
+    `不允许的 REMOTE_DIR (${raw})：不在允许的远端目录白名单中（当前允许前缀: ${prefixes.join(", ")}），如需扩展请编辑 ${whitelistPath}`
+  )
+}
+
 export function assertSyncConfig(config, { cwd }) {
   const required = [
     ["LOCAL_DIR", config.localDir],
@@ -176,10 +232,7 @@ export function assertSyncConfig(config, { cwd }) {
     throw new Error(`本地同步目录为空，已中止 rclone sync 以防清空服务器目录: ${localDir}`)
   }
 
-  const trimmedRemoteDir = String(config.remoteDir).trim()
-  if (/^([\\/]+|\.{1,2}|~)$/.test(trimmedRemoteDir)) {
-    throw new Error(`危险的 REMOTE_DIR (${trimmedRemoteDir})，已中止以防误删服务器根目录`)
-  }
+  assertSafeRemoteDir(config.remoteDir)
 
   config.localDir = localDir
   assertRcloneReady(config.rclone.remote)

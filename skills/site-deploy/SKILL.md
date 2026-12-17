@@ -67,6 +67,7 @@ node "<skill-dir>/scripts/refresh-cdn.mjs" --cwd <repoRoot>
 ```
 
 - **环境选择**：`--env <name>` 解析为 `<cwd>/actions/.env.<name>`；也支持环境变量 `DEPLOY_ENV=<name>`（优先级低于 `--env`）；都不传时默认 `<cwd>/actions/.env`。目标文件不存在时报错并列出同目录可用的 `.env*` 文件。
+- **远端目录白名单**：`REMOTE_DIR` 必须是 [allowed_remote_dirs.txt](references/allowed_remote_dirs.txt) 中允许前缀（默认 `/var/www`、`/apps`）下的子目录，禁止部署到前缀目录本身或系统目录；如需新增允许的目录前缀，直接编辑该文件即可。
 - **额外排除规则**：在 `.env*` 中配置 `RCLONE_EXCLUDES`（逗号分隔，如 `"/portal,uploads/**"`）可追加 `--exclude` 规则，与固定排除的 `.user.ini`、`.well-known/**` 合并生效。
 - **产物对账校验**：非 `--dry-run` 同步完成后会自动执行 `rclone size --json`（复用同一组排除规则），比对本地与远端文件数及总字节数，不一致则中止报错。
 - **Cloudflare 刷新**：脚本自动检测 `CLOUDFLARE_PROXY` / 环境变量 / Windows 系统代理并探测端口连通性，可用时自动经代理调用 `cf`。
