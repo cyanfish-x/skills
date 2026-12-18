@@ -16,6 +16,9 @@ $ErrorActionPreference = "Stop"
 
 # 启用的技能清单（相对仓库根目录；新增/停用技能只需改这里）
 $EnabledSkills = @(
+  "skills\api-review"
+  "skills\arch-review"
+  "skills\plan-review"
   "skills\frontend-debug"
   "skills\graphics-review"
   "skills\living-context"
@@ -141,7 +144,7 @@ else {
   }
 }
 
-# 3) 同步全局规则 -> AGY ($HOME\.gemini\GEMINI.md) + ZCode ($HOME\.zcode\AGENTS.md) + Codex ($HOME\.codex\AGENTS.md) + Claude ($HOME\.claude\CLAUDE.md)
+# 3) 渲染并同步全局规则 -> AGY ($HOME\.gemini\GEMINI.md) + ZCode ($HOME\.zcode\AGENTS.md) + Codex ($HOME\.codex\AGENTS.md) + Claude ($HOME\.claude\CLAUDE.md)
 $GlobalRuleSrc = Join-Path $RepoRoot "rules\AGENTS.md"
 $GlobalRuleTargets = @(
   (Join-Path $HOME ".gemini\GEMINI.md")
@@ -151,25 +154,30 @@ $GlobalRuleTargets = @(
 )
 if (Test-Path -LiteralPath $GlobalRuleSrc -PathType Leaf) {
   Write-Host "`n=== [3/3] 同步全局规则 (AGY + ZCode + Codex + Claude) ===" -ForegroundColor Cyan
-  $srcHash = (Get-FileHash -LiteralPath $GlobalRuleSrc -Algorithm SHA256).Hash
+  $RuleUtf8NoBom = New-Object System.Text.UTF8Encoding($false)
+  $rawRuleContent = [System.IO.File]::ReadAllText($GlobalRuleSrc, [System.Text.Encoding]::UTF8)
+  $renderedRuleContent = $rawRuleContent.Replace('{{SKILLS_REPO_ROOT}}', $RepoRoot)
+  if ($renderedRuleContent.Contains('{{SKILLS_REPO_ROOT}}')) {
+    throw "全局规则模板占位符 {{SKILLS_REPO_ROOT}} 未能完成替换"
+  }
+
   foreach ($dst in $GlobalRuleTargets) {
-    $needCopy = $true
-    if (Test-Path -LiteralPath $dst -PathType Leaf) {
-      $dstHash = (Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash
-      if ($srcHash -eq $dstHash) {
-        $needCopy = $false
-        Write-Host "  [无变更] $dst" -ForegroundColor DarkGray
-      }
+    $existingRuleContent = if (Test-Path -LiteralPath $dst -PathType Leaf) {
+      [System.IO.File]::ReadAllText($dst, [System.Text.Encoding]::UTF8)
+    } else { $null }
+
+    if ($existingRuleContent -ceq $renderedRuleContent) {
+      Write-Host "  [无变更] $dst" -ForegroundColor DarkGray
+      continue
     }
-    if ($needCopy) {
-      if ($DryRun) {
-        Write-Host "  [DRY-RUN] Copy $GlobalRuleSrc -> $dst" -ForegroundColor DarkGray
-      }
-      else {
-        New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null
-        Copy-Item -LiteralPath $GlobalRuleSrc -Destination $dst -Force
-        Write-Host "  [已更新] $dst" -ForegroundColor Green
-      }
+
+    if ($DryRun) {
+      Write-Host "  [DRY-RUN] Render $GlobalRuleSrc -> $dst (SKILLS_REPO_ROOT=$RepoRoot)" -ForegroundColor DarkGray
+    }
+    else {
+      New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null
+      [System.IO.File]::WriteAllText($dst, $renderedRuleContent, $RuleUtf8NoBom)
+      Write-Host "  [已更新] $dst" -ForegroundColor Green
     }
   }
 }

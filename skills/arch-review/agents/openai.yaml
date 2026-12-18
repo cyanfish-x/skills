@@ -1,0 +1,4 @@
+interface:
+  display_name: "架构审查"
+  short_description: "从源码和运行路径还原项目架构，快速诊断健康度并评估演进风险"
+  default_prompt: "使用 $arch-review 只读诊断当前项目，说明关键架构、主要风险和证据。"

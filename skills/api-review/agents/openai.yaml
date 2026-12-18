@@ -1,0 +1,4 @@
+interface:
+  display_name: "API 设计审查"
+  short_description: "盘点库与 SDK 的公共 API，评估调用体验、抽象层级和兼容风险"
+  default_prompt: "使用 $api-review 只读梳理当前库的公共 API，展示典型调用路径并指出设计与兼容风险。"

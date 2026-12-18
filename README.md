@@ -24,6 +24,8 @@ design/            living-context 的版本设计笔记（非 skill）
 | Skill                                     | 说明                                                                      |
 | ----------------------------------------- | ----------------------------------------------------------------------- |
 | [frontend-debug](skills/frontend-debug)   | 前端浏览器 bug 的假设驱动调试：注入埋点 → 用户复现 → 读日志验证/证伪猜想，迭代定位根因                       |
+| [api-review](skills/api-review) | 盘点公共 API，审查调用体验、接口设计与版本兼容性 |
+| [arch-review](skills/arch-review) | 只读架构体检与全库审计，追踪调用链、状态归属和演进风险 |
 | [graphics-review](skills/graphics-review) | 面向 Three.js / WebGPU / TSL / WebGL2 的图形学六维专项审查清单                        |
 | [image-compress](skills/image-compress)   | 用 sharp 压缩图片；`--max-bytes` 时自动降质量逼近目标体积，格式转换与缩放仅在明确要求时进行                |
 | [living-context](skills/living-context)   | 项目知识的检索、核验与局部维护：复用非显然约束与历史决策，按需沉淀高价值根因与结论                               |
