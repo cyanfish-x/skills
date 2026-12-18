@@ -1,0 +1,4 @@
+interface:
+  display_name: "测试体系设计"
+  short_description: "按项目风险建设和精简测试体系，让测试随功能增删与架构调整持续演进"
+  default_prompt: "使用 $test-design 评估当前项目的测试缺口，给出最小有效方案和日常维护方式。"

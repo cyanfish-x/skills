@@ -19,6 +19,7 @@ $EnabledSkills = @(
   "skills\api-review"
   "skills\arch-review"
   "skills\plan-review"
+  "skills\test-design"
   "skills\frontend-debug"
   "skills\graphics-review"
   "skills\living-context"
