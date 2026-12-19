@@ -18,6 +18,7 @@ $ErrorActionPreference = "Stop"
 $EnabledSkills = @(
   "skills\api-review"
   "skills\arch-review"
+  "skills\design-anything"
   "skills\plan-review"
   "skills\test-design"
   "skills\frontend-debug"

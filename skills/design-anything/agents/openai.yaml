@@ -1,0 +1,4 @@
+interface:
+  display_name: "通用设计与决策"
+  short_description: "借鉴成熟实践，结合实际约束权衡成本与收益，设计可验证、可演进的方案"
+  default_prompt: "使用 $design-anything 从目标和约束出发，参考成熟实践，给出推荐设计、关键取舍与验证方式。"
