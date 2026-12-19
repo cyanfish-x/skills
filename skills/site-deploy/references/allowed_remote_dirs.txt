@@ -4,3 +4,4 @@
 
 /var/www
 /apps
+/www/wwwroot
