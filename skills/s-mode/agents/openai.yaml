@@ -1,0 +1,4 @@
+interface:
+  display_name: "S-Mode 任务调度"
+  short_description: "按目标选择专业技能，协调复杂任务，在受阻时重新判断并验证结果"
+  default_prompt: "使用 $s-mode 协调这项任务，按授权范围推进并核验结果。"

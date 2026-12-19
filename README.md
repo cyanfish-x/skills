@@ -1,82 +1,53 @@
-# skills
+# 个人 Skill 库
 
-个人 AI agent skill 集合，配合 Antigravity（AGY）、ZCode、Claude Code 等使用。
-通过根目录的 [sync-skills.ps1](sync-skills.ps1)（或双击 [sync-skills.bat](sync-skills.bat)）一键同步：
-- `~/.agents/skills/`：建立 NTFS Junction（通用 Agent 消费侧）
-- `~/.gemini/antigravity/skills/`：`robocopy /MIR` 实体镜像（AGY 消费侧）
-- `~/.gemini/GEMINI.md` 与 `~/.zcode/AGENTS.md`：分发全局用户规则（源文件 `rules/AGENTS.md`）
+用 `$s-mode` 协调复杂任务。目标明确时可直接点名专业技能，普通任务照常处理。
 
-## 目录结构
-
-```
-skills/            自研 skill（每个子目录一个，含 SKILL.md）
-agent-skills/      上游 addyosmani/agent-skills 的 git 子模块（只存指针，不复制内容）
-sync-skills.ps1    一键同步脚本（维护 $EnabledSkills 清单，并分发全局规则）
-sync-skills.bat    Windows 一键双击入口
-AGENTS.md          本仓库的 agent 规范
-rules/             全局用户规则源文件（分发到 AGY 与 ZCode）
-agents/            子 agent 定义
-design/            living-context 的版本设计笔记（非 skill）
+```text
+$s-mode 设计一套兼容旧调用方的新接口，审查后给出方案，先不改代码。
+$diagnose-anything 升级打包器后只有 Windows 上的断点漂移，帮我定位根因。
+$api-review 检查这次导出变更会影响哪些调用方。
 ```
 
-## 自研 skill
+## 能力地图
 
-| Skill                                     | 说明                                                                      |
-| ----------------------------------------- | ----------------------------------------------------------------------- |
-| [frontend-debug](skills/frontend-debug)   | 前端浏览器 bug 的假设驱动调试：注入埋点 → 用户复现 → 读日志验证/证伪猜想，迭代定位根因                       |
-| [api-review](skills/api-review) | 盘点公共 API，审查调用体验、接口设计与版本兼容性 |
-| [arch-review](skills/arch-review) | 只读架构体检与全库审计，追踪调用链、状态归属和演进风险 |
-| [design-anything](skills/design-anything) | 从目标和约束出发，研究成熟范本、权衡长期成本并验证设计 |
-| [test-design](skills/test-design) | 按项目风险设计、建设与精简测试体系，让测试资产随功能演进 |
-| [graphics-review](skills/graphics-review) | 面向 Three.js / WebGPU / TSL / WebGL2 的图形学六维专项审查清单                        |
-| [image-compress](skills/image-compress)   | 用 sharp 压缩图片；`--max-bytes` 时自动降质量逼近目标体积，格式转换与缩放仅在明确要求时进行                |
-| [living-context](skills/living-context)   | 项目知识的检索、核验与局部维护：复用非显然约束与历史决策，按需沉淀高价值根因与结论                               |
-| [npm-release](skills/npm-release)         | 通用 npm 发版助手：识别包管理器与发版脚本，bump semver、整理 CHANGELOG、打 tag、建 GitHub Release |
-| [site-deploy](skills/site-deploy)         | 通用前端站点部署：可选构建后经 rclone 增量同步到服务器，支持 Cloudflare 或腾讯云 CDN 缓存刷新             |
-| [weekly-report](skills/weekly-report)     | 按本机 git 账户上周（或指定区间）的提交生成中文工作周报，按功能模块分组润色                                |
+需求探索 → 方案设计 → 工程实施 → 验证验收 → 发布交付。任务可从任意阶段进入或结束。审查、诊断和知识检索可以贯穿多个阶段。详见[调度设计](design/s-mode.md)。
 
-## 引用上游 skill（agent-skills 子模块）
+| 用途 | 技能 | 来源 |
+| --- | --- | --- |
+| 统一调度 | [s-mode](skills/s-mode) | 自研 |
+| 通用方法 | [design-anything](skills/design-anything) 设计与取舍、[diagnose-anything](skills/diagnose-anything) 根因诊断 | 自研 |
+| 需求探索 | [interview-me](agent-skills/skills/interview-me) | 上游 |
+| 方案与架构 | [plan-review](skills/plan-review) 待实施方案、[arch-review](skills/arch-review) 已有系统 | 自研 |
+| 专项审查 | [api-review](skills/api-review) 公共契约、[graphics-review](skills/graphics-review) 渲染与 GPU | 自研 |
+| 代码质量 | [code-review-and-quality](agent-skills/skills/code-review-and-quality) 变更审查、[code-simplification](agent-skills/skills/code-simplification) 简化重构 | 上游 |
+| 调试与测试 | [frontend-debug](skills/frontend-debug) 浏览器运行时、[test-design](skills/test-design) 测试体系 | 自研 |
+| 项目知识 | [living-context](skills/living-context) 检索、复核与沉淀 | 自研 |
+| 发布与交付 | [npm-release](skills/npm-release) 包发布、[site-deploy](skills/site-deploy) 站点部署 | 自研 |
+| 工作报告 | [weekly-report](skills/weekly-report) Git 周报 | 自研 |
 
-[agent-skills](agent-skills) 是指向 [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)
-的 git 子模块，仓库里只保存一个 commit 指针。实际启用的自研与上游 skill 清单统一在
-[sync-skills.ps1](sync-skills.ps1) 的 `$EnabledSkills` 中维护，不在清单里的上游 skill 不会被同步。
+## 安装与同步
 
-## 全局规则（rules/）
-
-[rules/AGENTS.md](rules/AGENTS.md) 是全局用户规则的源文件，`sync-skills.ps1` 会把它分发到
-`~/.gemini/GEMINI.md`（AGY）和 `~/.zcode/AGENTS.md`（ZCode）。要调整规则只改源文件再重跑
-`.\sync-skills.ps1`，不要直接改分发后的两个文件（下次同步会被覆盖）。
-它与仓库根目录的 [AGENTS.md](AGENTS.md)（本仓库的 agent 规范）不是同一个文件。
-
-## 常用操作
+在 Windows PowerShell 中执行。已克隆仓库但子模块为空时先运行 `git submodule update --init`。
 
 ```powershell
-# 新机器初始化（若 agent-skills/ 为空目录，先执行 git submodule update --init）
 git clone --recurse-submodules https://github.com/cyanfish-x/skills.git
-.\sync-skills.ps1              # 一键同步（或 .\sync-skills.ps1 -DryRun 预览变更）
-
-# 新增/删除 skill：更新 skills/ 与 sync-skills.ps1 中的 $EnabledSkills 后同步
-.\sync-skills.ps1
-
-# 修改 rules/ 后重新分发全局规则
-.\sync-skills.ps1
-
-# 跟进上游更新
-git submodule update --remote agent-skills
-git add agent-skills && git commit
+Set-Location skills
+.\sync-skills.ps1 -DryRun
 .\sync-skills.ps1
 ```
 
-脚本面向 Windows PowerShell，重复执行幂等。按仓库约定，技能的部署与同步一律走这个脚本，
-不要手工复制目录或手动建 Junction。具体行为：
+[同步脚本](sync-skills.ps1) 的 `$EnabledSkills` 是启用清单的唯一来源，也可双击 [sync-skills.bat](sync-skills.bat) 调用脚本。同步涉及三处。
 
-- `~/.agents/skills/`：只为清单内的技能建 Junction，并清理指向本仓库、但已从清单移除的
-  Junction；同名实体目录不覆盖（输出 `[SKIP]`），删除旧目录后重跑才会接管。
-- AGY 镜像目录：完全按清单对齐，不在清单里的目录会被移除。
-- 全局规则：目标文件与 `rules/AGENTS.md` 哈希不同时才覆盖。
-- `-DryRun`：只预览变更，不落盘。
+- `~/.agents/skills/` 使用 NTFS Junction。脚本清理指向本仓库且已停用的链接。遇到同名实体目录会输出 `[SKIP]`，先确认归属和保留方案再处理。
+- AGY 通过 `~/.gemini/config/skills.json` 中的 `path` 和 `include_only` 挂载源码。脚本会按清单重写该配置。
+- [全局规则模板](rules/AGENTS.md) 替换仓库路径后分发到 `~/.gemini/GEMINI.md`、`~/.zcode/AGENTS.md`、`~/.codex/AGENTS.md` 和 `~/.claude/CLAUDE.md`。各客户端能否自动选择技能还取决于其发现机制。
 
-自研 skill 修改后、`~/.agents/skills/` 通过 Junction 即时生效，AGY 侧镜像再跑一次 `.\sync-skills.ps1` 即可更新。
+## 新增与维护
+
+1. 自研技能放在 `skills/<name>/SKILL.md`，目录与技能同名。描述写清适用场景和易混边界。按需增加 `agents/openai.yaml`、`references/`、`scripts/`、`assets/` 或 `tests/`。
+2. [agent-skills](https://github.com/addyosmani/agent-skills) 为上游子模块，保留原目录。需要跟进上游时运行 `git submodule update --remote agent-skills` 并审查指针变化。
+3. 启停技能时更新 `$EnabledSkills` 和能力地图。设计取舍放入 [design/](design)，跨技能行为变化补充[路由回归场景](tests/routing.md)。
+4. 修改技能、全局规则或清单后从仓库根目录运行 `.\sync-skills.ps1`。只改源文件。仓库维护规范见 [AGENTS.md](AGENTS.md)。
 
 ## 子 agent（agents/）
 

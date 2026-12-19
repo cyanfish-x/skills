@@ -1,0 +1,4 @@
+interface:
+  display_name: "通用故障诊断"
+  short_description: "针对跨环境异常、性能退化与工具链故障，用对照实验定位根因"
+  default_prompt: "使用 $diagnose-anything 分析这个异常，给出根因证据和仍需验证的假设。"

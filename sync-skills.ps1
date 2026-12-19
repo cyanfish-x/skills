@@ -16,17 +16,28 @@ $ErrorActionPreference = "Stop"
 
 # 启用的技能清单（相对仓库根目录；新增/停用技能只需改这里）
 $EnabledSkills = @(
+  # 调度与通用方法
+  "skills\s-mode"
+  "skills\design-anything"
+  "skills\diagnose-anything"
+
+  # 专项审查
   "skills\api-review"
   "skills\arch-review"
-  "skills\design-anything"
   "skills\plan-review"
+  "skills\graphics-review"
+
+  # 工程与知识管理
   "skills\test-design"
   "skills\frontend-debug"
-  "skills\graphics-review"
   "skills\living-context"
+
+  # 发布、部署与报告
   "skills\npm-release"
   "skills\site-deploy"
   "skills\weekly-report"
+
+  # 上游子模块
   "agent-skills\skills\code-review-and-quality"
   "agent-skills\skills\code-simplification"
   "agent-skills\skills\interview-me"
@@ -56,7 +67,7 @@ if (-not $DryRun) {
   New-Item -ItemType Directory -Force -Path $AgyConfigDir | Out-Null
 }
 
-Write-Host "=== [1/2] 同步 Junction -> $AgentsSkillsDir ===" -ForegroundColor Cyan
+Write-Host "=== [1/3] 同步 Junction -> $AgentsSkillsDir ===" -ForegroundColor Cyan
 foreach ($entry in $SkillMap.GetEnumerator()) {
   $name = $entry.Key
   $src = $entry.Value

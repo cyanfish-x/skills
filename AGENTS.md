@@ -9,6 +9,6 @@
 ## 目录结构与维护约束
 - `skills/` 存放自研 skill（每个子目录须包含 `SKILL.md`）。
 - `agent-skills/` 为上游 git 子模块（`addyosmani/agent-skills`），禁止直接修改子模块内部文件。
-- `sync-skills.ps1` 中的 `$EnabledSkills` 是启用清单的唯一数据源，同时负责同步到 `~/.agents/skills/`（NTFS Junction）和 `~/.gemini/antigravity/skills/`（`robocopy /MIR` 实体镜像）。
-- `rules/AGENTS.md` 是**全局用户规则源文件**（由 `.\sync-skills.ps1` 分发到 `~/.gemini/GEMINI.md` 和 `~/.zcode/AGENTS.md`），注意不要与本仓库根目录的 `AGENTS.md` 混淆。
-- 修改 `skills/`、`rules/` 或 `$EnabledSkills` 后，务必运行一次 `.\sync-skills.ps1`，确保 AGY 镜像目录与全局规则保持同步。
+- `sync-skills.ps1` 中的 `$EnabledSkills` 是启用清单的唯一数据源。脚本管理 `~/.agents/skills/` 下的 NTFS Junction，并生成 AGY 声明式挂载配置 `~/.gemini/config/skills.json`。
+- `rules/AGENTS.md` 是全局规则模板，脚本替换仓库路径后分发到 AGY、ZCode、Codex 和 Claude Code。根目录的 `AGENTS.md` 只约束本仓库。
+- 修改 `skills/`、`rules/` 或 `$EnabledSkills` 后，务必运行一次 `.\sync-skills.ps1`，确保技能挂载与全局规则保持同步。
