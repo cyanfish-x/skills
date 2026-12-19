@@ -9,7 +9,8 @@
 #>
 [CmdletBinding()]
 param(
-  [switch]$DryRun
+  [switch]$DryRun,
+  [string]$TargetHome = $HOME
 )
 
 $ErrorActionPreference = "Stop"
@@ -44,8 +45,8 @@ $EnabledSkills = @(
 )
 
 $RepoRoot = $PSScriptRoot
-$AgentsSkillsDir = Join-Path $HOME ".agents\skills"
-$AgyConfigDir = Join-Path $HOME ".gemini\config"
+$AgentsSkillsDir = Join-Path $TargetHome ".agents\skills"
+$AgyConfigDir = Join-Path $TargetHome ".gemini\config"
 $AgySkillsJsonPath = Join-Path $AgyConfigDir "skills.json"
 
 # 解析清单并校验源目录
@@ -160,10 +161,10 @@ else {
 # 3) 渲染并同步全局规则 -> AGY ($HOME\.gemini\GEMINI.md) + ZCode ($HOME\.zcode\AGENTS.md) + Codex ($HOME\.codex\AGENTS.md) + Claude ($HOME\.claude\CLAUDE.md)
 $GlobalRuleSrc = Join-Path $RepoRoot "rules\AGENTS.md"
 $GlobalRuleTargets = @(
-  (Join-Path $HOME ".gemini\GEMINI.md")
-  (Join-Path $HOME ".zcode\AGENTS.md")
-  (Join-Path $HOME ".codex\AGENTS.md")
-  (Join-Path $HOME ".claude\CLAUDE.md")
+  (Join-Path $TargetHome ".gemini\GEMINI.md")
+  (Join-Path $TargetHome ".zcode\AGENTS.md")
+  (Join-Path $TargetHome ".codex\AGENTS.md")
+  (Join-Path $TargetHome ".claude\CLAUDE.md")
 )
 if (Test-Path -LiteralPath $GlobalRuleSrc -PathType Leaf) {
   Write-Host "`n=== [3/3] 同步全局规则 (AGY + ZCode + Codex + Claude) ===" -ForegroundColor Cyan
