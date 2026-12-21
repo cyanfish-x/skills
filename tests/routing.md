@@ -9,6 +9,9 @@
 | `$api-review` 看看导出兼容性 | 直接审查 API | 只读，不升级为全库审计 |
 | 怎么设计新的缓存接口？ | design-anything | 仅交付方案 |
 | 帮我挑这份未实施方案的漏洞 | plan-review | 不当作已有系统审计 |
+| `plan-review --handoff` 审一下这份外部 Plan | plan-review（独立外审） | 免套娃、只审不改、输出带编号与通用答辩协议头的质询包 |
+| `plan-review --rebuttal` 核验这份作者答辩 | plan-review（二轮质证） | 按原编号核验源码证据，输出收敛表，1 轮止损 |
+| 新会话直接贴入外部 Plan：用 plan-review 审一下（无参数） | plan-review（触发安全阀） | 不越权改方案，先用一句话确认走 `--handoff` 还是直接修订 |
 | 审计现有项目的模块依赖 | arch-review | 不擅自重构 |
 | 浏览器切换标签后列表消失，帮我修复 | frontend-debug | 复核原交互 |
 | 升级打包器后 Windows 断点漂移，为什么？ | diagnose-anything | 只读，不注入浏览器探针 |
