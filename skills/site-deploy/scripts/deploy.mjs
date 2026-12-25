@@ -6,15 +6,10 @@
  *   node deploy.mjs [--cwd <projectRoot>] [--env <name|path>] [--skip-cdn] [--dry-run]
  */
 
-import {
-  parseArgs,
-  resolveEnvPath,
-  loadEnv,
-  loadDeployConfig,
-  assertSyncConfig,
-  syncFilesByRclone,
-  refreshCdn,
-} from "./common.mjs"
+import { parseArgs, resolveEnvPath, loadEnv } from "./lib/env.mjs"
+import { loadDeployConfig, assertSyncConfig } from "./lib/config.mjs"
+import { syncFilesByRclone, assertSafeRemoteDir, assertRcloneReady } from "./lib/sync.mjs"
+import { refreshCdn } from "./lib/cdn/index.mjs"
 
 function printHelp() {
   console.log(`Usage: node deploy.mjs [--cwd <projectRoot>] [--env <name|path>] [--skip-cdn] [--dry-run]
@@ -38,6 +33,8 @@ async function main() {
     loadEnv(resolveEnvPath(options))
     const config = loadDeployConfig()
     assertSyncConfig(config, { cwd: options.cwd })
+    assertSafeRemoteDir(config.remoteDir)
+    assertRcloneReady(config.rclone.remote)
 
     await syncFilesByRclone(config, { dryRun: options.dryRun })
 

@@ -8,13 +8,9 @@
 
 import fs from "node:fs"
 import { spawnSync } from "node:child_process"
-import {
-  parseArgs,
-  resolveEnvPath,
-  loadEnv,
-  buildCfEnv,
-  runCommand,
-} from "./common.mjs"
+import { parseArgs, resolveEnvPath, loadEnv } from "./lib/env.mjs"
+import { buildCfEnv } from "./lib/cdn/cloudflare.mjs"
+import { runCommand } from "./lib/run.mjs"
 
 async function main() {
   const options = parseArgs()
