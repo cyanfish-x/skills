@@ -6,13 +6,9 @@
  *   node refresh-cdn.mjs [--cwd <projectRoot>] [--env <name|path>]
  */
 
-import {
-  parseArgs,
-  resolveEnvPath,
-  loadEnv,
-  loadDeployConfig,
-  refreshCdn,
-} from "./common.mjs"
+import { parseArgs, resolveEnvPath, loadEnv } from "./lib/env.mjs"
+import { loadDeployConfig } from "./lib/config.mjs"
+import { refreshCdn } from "./lib/cdn/index.mjs"
 
 function printHelp() {
   console.log(`Usage: node refresh-cdn.mjs [--cwd <projectRoot>] [--env <name|path>]
