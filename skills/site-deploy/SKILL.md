@@ -100,22 +100,3 @@ node "<skill-dir>/scripts/eject.mjs" --cwd <projectRoot> [--force]
   技能更新后重新运行 eject 即可覆盖更新（已下放过时直接覆盖）。
 - 下放后部署直接在项目内运行 `bun run deploy` / `npm run deploy`
   （参数与技能版 `deploy.mjs` 相同：`--env` / `--skip-cdn` / `--dry-run`）。
-
-## 7. 脚本结构
-
-```
-scripts/
-  lib/
-    env.mjs            # parseArgs、resolveEnvPath、loadEnv（纯解析）
-    run.mjs            # runCommand（通用子进程执行）
-    config.mjs         # loadDeployConfig、assertSyncConfig（纯配置校验）
-    sync.mjs           # rclone 同步、远端目录白名单、产物对账
-    cdn/
-      cloudflare.mjs   # 代理检测 + cf CLI 刷新 + buildCfEnv
-      tencent.mjs      # 腾讯云 TC3 签名刷新
-      index.mjs        # refreshCdn 分发
-  deploy.mjs           # 入口：同步 + 可选 CDN 刷新
-  refresh-cdn.mjs      # 入口：仅刷新 CDN
-  login-cf.mjs         # 入口：cf auth login 浏览器授权
-  eject.mjs            # 入口：下放能力到项目
-```

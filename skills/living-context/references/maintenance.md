@@ -63,10 +63,20 @@
 
 ## 验证与报告
 
-有条件时优先运行确定性辅助脚本（如 `scripts/check_context.py`），将机械检查剥离出大模型注意力：
-- **死链与锚点校验**：自动扫描文档中的相对路径与 `#锚点`，避免消耗 LLM Token 逐个核对。
-- **变更命中提示**：结合 `git diff` 改动路径与各记录的 `适用:` / `重评:` 断言头，只把可能受影响的条目拎出来复核。
-- **子 Agent 隔离**：执行跨多文件的目录重建或批量改链时，可委派子 Agent 隔离执行 I/O，主模型只审核映射方案与最终报告。
+有条件时运行 [check_context.py](../scripts/check_context.py) 做确定性核验：
+
+```bash
+# 扫描指定目录或文件（默认扫描 docs/，不存在时扫描 .）
+python "<skill-dir>/scripts/check_context.py" docs/
+
+# 指定 git 变更对比基线（默认 HEAD），匹配各记录的 适用: / 重评: 头
+python "<skill-dir>/scripts/check_context.py" docs/ --git-base main
+
+# 仅检查相对链接与 #锚点，跳过 git 影响面匹配
+python "<skill-dir>/scripts/check_context.py" docs/ --no-git
+```
+
+跨多文件的目录重建或批量改链可委派子 Agent 执行 I/O，主模型负责审核映射方案与最终结果。
 
 检查保留下来的结论是否仍带有原始条件、来源和未知项；当前入口是否直接表达当前状态；修改过的链接是否到达正确文件或章节。已有保留规则时检查迁移是否遵守。
 

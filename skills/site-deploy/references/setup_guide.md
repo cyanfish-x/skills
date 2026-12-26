@@ -77,27 +77,4 @@ rclone listremotes
 
 **安全**：`.env` 与 `.env.*` 加入 `.gitignore`（保留 `.env.example` 模板）；不要把密钥贴进聊天或 commit。
 
-**多环境**：需要区分生产/测试时，复制为 `actions/.env.prod`、`actions/.env.test` 等，分别填写 `REMOTE_DIR` 等配置；执行脚本时用 `--env prod` / `--env test` 切换（等价于读取 `<cwd>/actions/.env.<name>`）。
-
-## 4. skill 脚本依赖
-
-在 skill 的 `scripts/` 目录执行一次：
-
-```bash
-npm install
-```
-
-不要求目标业务项目安装腾讯云 SDK。
-
-## 5. 常用命令
-
-在仓库根（或对 `--cwd` 传入仓库根）：
-
-```bash
-node <skill>/scripts/deploy.mjs --cwd .
-node <skill>/scripts/deploy.mjs --cwd . --env prod
-node <skill>/scripts/deploy.mjs --cwd . --skip-cdn
-node <skill>/scripts/refresh-cdn.mjs --cwd .
-```
-
-`--env` 传环境名（如 `prod`/`test`）时读取 `<cwd>/actions/.env.<name>`；传路径（含 `/`、`\` 或以 `.` 开头）时按文件路径解析；都不传默认 `<cwd>/actions/.env`。也可用环境变量 `DEPLOY_ENV` 指定环境名。
+多环境切换、部署与 CDN 刷新命令见 `SKILL.md` 第 4 节（脚本零第三方依赖，直接用 `node` 运行，无需 `npm install`）。
