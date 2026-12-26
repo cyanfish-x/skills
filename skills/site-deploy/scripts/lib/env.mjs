@@ -15,16 +15,28 @@ export function parseArgs(argv = process.argv.slice(2)) {
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
-    if (arg === "--cwd" && argv[i + 1]) {
-      options.cwd = path.resolve(argv[++i])
-    } else if (arg === "--env" && argv[i + 1]) {
-      options.env = argv[++i]
+    if (arg === "--cwd") {
+      const next = argv[i + 1]
+      if (!next || next === "-h" || next.startsWith("--")) {
+        throw new Error("参数 --cwd 缺少目录路径（可用 --help 查看用法）")
+      }
+      options.cwd = path.resolve(next)
+      i += 1
+    } else if (arg === "--env") {
+      const next = argv[i + 1]
+      if (!next || next === "-h" || next.startsWith("--")) {
+        throw new Error("参数 --env 缺少环境名或文件路径（可用 --help 查看用法）")
+      }
+      options.env = next
+      i += 1
     } else if (arg === "--skip-cdn") {
       options.skipCdn = true
     } else if (arg === "--dry-run") {
       options.dryRun = true
     } else if (arg === "--help" || arg === "-h") {
       options.help = true
+    } else {
+      throw new Error(`未知参数: ${arg}（可用 --help 查看用法）`)
     }
   }
 

@@ -10,6 +10,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { loadAllowedRemotePrefixes } from "./lib/sync.mjs"
 
 const SKILL_SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url))
 const SKILL_DIR = path.resolve(SKILL_SCRIPTS_DIR, "..")
@@ -27,34 +28,35 @@ const INLINE_MODULES = [
   "deploy.mjs",
 ]
 
-function parseEjectArgs(argv = process.argv.slice(2)) {
+export function parseEjectArgs(argv = process.argv.slice(2)) {
   const options = { cwd: process.cwd(), force: false, help: false }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
-    if (arg === "--cwd" && argv[i + 1]) {
-      options.cwd = path.resolve(argv[++i])
+    if (arg === "--cwd") {
+      const next = argv[i + 1]
+      if (!next || next === "-h" || next.startsWith("--")) {
+        throw new Error("参数 --cwd 缺少项目目录路径（可用 --help 查看用法）")
+      }
+      options.cwd = path.resolve(next)
+      i += 1
     } else if (arg === "--force") {
       options.force = true
     } else if (arg === "--help" || arg === "-h") {
       options.help = true
+    } else {
+      throw new Error(`未知参数: ${arg}（可用 --help 查看用法）`)
     }
   }
   return options
 }
 
 function loadWhitelistPrefixes() {
-  const file = path.join(SKILL_DIR, "references", "allowed_remote_dirs.txt")
-  return fs
-    .readFileSync(file, "utf8")
-    .replace(/^\uFEFF/, "")
-    .split(/\r?\n/)
-    .map((line) => line.replace(/#.*$/, "").trim())
-    .filter(Boolean)
+  return loadAllowedRemotePrefixes(path.join(SKILL_DIR, "references", "allowed_remote_dirs.txt"))
 }
 
 /** 去掉相对 import 与 export 关键字，收集 node: 内置 import（按模块合并去重）。 */
 function inlineModule(source, nodeImports) {
-  let body = source.replace(/^#!.*\n/, "")
+  let body = source.replace(/\r\n/g, "\n").replace(/^#!.*\n/, "")
   body = body.replace(
     /^import\s+([\s\S]*?)\s+from\s+["']([^"']+)["'];?[ \t]*\n/gm,
     (match, clause, specifier) => {
@@ -89,7 +91,7 @@ function renderNodeImports(nodeImports) {
     .join("\n")
 }
 
-function buildBundle() {
+export function buildBundle() {
   const nodeImports = new Map()
   const sections = INLINE_MODULES.map((rel) => {
     const source = fs.readFileSync(path.join(SKILL_SCRIPTS_DIR, rel), "utf8")
@@ -217,9 +219,12 @@ function main() {
   console.log("🎉 下放完成！之后在项目内直接运行 bun run deploy / npm run deploy 即可，不再依赖技能目录")
 }
 
-try {
-  main()
-} catch (error) {
-  console.error("❌ 下放失败:", error.message || error)
-  process.exitCode = 1
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+if (isMain) {
+  try {
+    main()
+  } catch (error) {
+    console.error("❌ 下放失败:", error.message || error)
+    process.exitCode = 1
+  }
 }

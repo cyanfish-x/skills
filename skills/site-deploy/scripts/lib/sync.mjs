@@ -42,7 +42,7 @@ export function assertRcloneReady(remote) {
   }
 }
 
-function normalizePosixDir(rawDir) {
+export function normalizePosixDir(rawDir) {
   const unified = String(rawDir || "").trim().replace(/\\/g, "/")
   if (!unified) return ""
   const normalized = path.posix.normalize(unified)
@@ -127,20 +127,28 @@ function isExcludedPath(relPosix, excludes) {
 function localStats(rootDir, excludes) {
   let files = 0
   let bytes = 0
+  let skippedSymlinks = 0
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const fullPath = path.join(dir, entry.name)
       const relPosix = path.relative(rootDir, fullPath).replace(/\\/g, "/")
       if (isExcludedPath(relPosix, excludes)) continue
+      if (entry.isSymbolicLink()) {
+        skippedSymlinks += 1
+        continue
+      }
       if (entry.isDirectory()) {
         walk(fullPath)
-      } else {
+      } else if (entry.isFile()) {
         files += 1
         bytes += fs.statSync(fullPath).size
       }
     }
   }
   walk(rootDir)
+  if (skippedSymlinks > 0) {
+    console.warn(`⚠️ 本地目录跳过 ${skippedSymlinks} 个符号链接（与 rclone 默认行为一致）`)
+  }
   return { files, bytes }
 }
 
@@ -187,7 +195,7 @@ export async function syncFilesByRclone(config, { dryRun = false } = {}) {
     localSource,
     remoteTarget,
     ...excludes.flatMap((pattern) => ["--exclude", pattern]),
-    "--progress",
+    ...(process.stdout.isTTY ? ["--progress"] : []),
     "--transfers",
     config.rclone.transfers,
     "--checkers",

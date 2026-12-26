@@ -23,13 +23,13 @@ function printHelp() {
 }
 
 async function main() {
-  const options = parseArgs()
-  if (options.help) {
-    printHelp()
-    return
-  }
-
   try {
+    const options = parseArgs()
+    if (options.help) {
+      printHelp()
+      return
+    }
+
     loadEnv(resolveEnvPath(options))
     const config = loadDeployConfig()
     assertSyncConfig(config, { cwd: options.cwd })
