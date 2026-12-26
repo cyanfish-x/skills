@@ -1,0 +1,4 @@
+interface:
+  display_name: "方案对抗式审查"
+  short_description: "在写代码前以独立只读证伪视角审查技术方案，支持自写自审、外审质询包与二轮质证"
+  default_prompt: "使用 $plan-review 对当前技术方案做对抗式审查，核验源码事实并暴露阻塞风险。"

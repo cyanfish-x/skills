@@ -1,0 +1,4 @@
+interface:
+  display_name: "图形学与渲染审查"
+  short_description: "面向 Three.js / WebGPU / TSL / WebGL2 的六维渲染管线、数值稳定与显存专项审查"
+  default_prompt: "使用 $graphics-review 审查当前渲染与 Shader 代码，排查坐标系、色彩空间、NaN、显存与双端兼容隐患。"

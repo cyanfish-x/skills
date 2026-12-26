@@ -1,6 +1,7 @@
 ---
 name: living-context
 description: 检索、核验和局部维护项目知识。当开发任务需要复用非显然约束或历史理由、发现高价值根因或决策理由、出现代码与文档冲突、升级导致旧结论待复核，或用户要求沉淀经验、建立知识入口、整理过期文档时使用。支持主动提出沉淀建议；普通小改动跳过，不替代功能实现与验证。
+compatibility: 核心流程无运行依赖；辅助校验脚本 scripts/check_context.py 需要 Python 3 与 git CLI。
 ---
 
 # Living Context

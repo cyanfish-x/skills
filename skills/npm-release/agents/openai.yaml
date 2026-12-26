@@ -1,0 +1,7 @@
+interface:
+  display_name: "npm 发版流程"
+  short_description: "标准 npm 发版闭环：前置检查、质量门禁、版本与日志归档、真 TTY 发布及 GitHub Release"
+  default_prompt: "使用 $npm-release 检查当前仓库发版条件，确认版本号后执行质量门禁与发布流程。"
+# 显式保留隐式触发，以支持自然语言“发版”及 s-mode 复合编排；防误发由正文“确认版本号后再改文件”强门禁兜底。
+policy:
+  allow_implicit_invocation: true

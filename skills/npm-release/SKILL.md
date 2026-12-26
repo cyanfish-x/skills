@@ -1,12 +1,14 @@
 ---
 name: npm-release
 description: >-
-  Standard npm release flow: pre-flight checks, quality gates (typecheck/test/build/pack),
-  semver decision & CHANGELOG archiving, single release commit + annotated tag,
-  npm publish (browser 2FA / passkey via real-TTY helper), then git push --follow-tags
-  and GitHub Release. Supports npm, pnpm, bun, and yarn projects. Use for 发版,
-  发布新版本, release, cut a release, bump patch/minor/major, or when package.json
-  was bumped but not published. Not for site deploy (use site-deploy).
+  标准 npm 发版流程：前置检查、质量门禁（lint/typecheck/test/build/pack）、Semver
+  版本决策与 CHANGELOG 归档、单次 release commit + annotated tag、通过真 TTY 助手完成
+  browser 2FA / passkey 的 npm publish，随后 git push --follow-tags 并创建 GitHub Release。
+  支持 npm、pnpm、bun 和 yarn 项目。在用户说“发版”“发布新版本”“release”“cut a release”
+  “bump patch/minor/major”或 package.json 已升版本但未发布时使用。不用于站点部署（用 site-deploy）。
+compatibility: >-
+  需要 git 与 npm CLI（可选 gh CLI 创建 GitHub Release）；自动弹窗发布脚本
+  scripts/publish-web.ps1 仅支持 Windows PowerShell，非 Windows 走手动 npm publish。
 ---
 
 # npm-release

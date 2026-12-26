@@ -1,0 +1,7 @@
+interface:
+  display_name: "前端站点部署"
+  short_description: "构建后经 rclone 增量同步产物，支持多环境、Cloudflare/腾讯云 CDN 刷新与项目下放"
+  default_prompt: "使用 $site-deploy 检查配置并确认部署目标后，执行站点构建、增量同步与可选 CDN 刷新。"
+# 显式保留隐式触发，以支持自然语言“部署/上线”及 s-mode 复合编排；防误发由正文确认门禁与脚本白名单/参数强校验兜底。
+policy:
+  allow_implicit_invocation: true

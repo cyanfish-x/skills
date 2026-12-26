@@ -1,6 +1,7 @@
 ---
 name: weekly-report
 description: 生成中文工作周报。自动识别当前工作区的 git 仓库与本机 git 账户，读取其上周（或指定区间）的提交记录，按业务功能模块分组，合并润色成一份简短的中文周报。这是个人通用 skill，不绑定特定项目，切换工作区后自动适配。在用户说"写周报""生成周报""本周/上周工作总结""weekly report"等时使用。周报按项目分节，编号条目格式，正文以代码块输出。
+compatibility: 需要 Python 3（仅标准库）与 git CLI。
 ---
 
 # Weekly Report（周报生成）

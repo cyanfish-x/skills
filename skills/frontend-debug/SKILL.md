@@ -1,6 +1,7 @@
 ---
 name: frontend-debug
 description: 前端浏览器 bug 的假设驱动调试。用户描述问题（界面不显示/消失、数据不对、交互不响应、UI 闪烁/滚动错乱、行为不符合预期等）时，读取相关代码提出多个可证伪猜想，自动生成埋点代码注入可疑位置（fetch 上报到本地服务），复现问题后读取落盘日志验证/证伪猜想，迭代定位根因。在用户说"调试前端""排查前端 bug""界面消失了""为什么没生效""这个 bug 怎么回事"等时使用。仅覆盖浏览器端，不支持 Node 后端。
+compatibility: 需要 Node.js（仅内置模块，零第三方依赖）；仅覆盖浏览器端运行时调试。
 ---
 
 # Frontend Debug（前端假设驱动调试）
@@ -9,7 +10,7 @@ description: 前端浏览器 bug 的假设驱动调试。用户描述问题（�
 
 ### 第 1 步：读代码 + 提猜想
 
-读相关代码，把模糊现象拆成 2~4 个**互斥、可证伪**的猜想（H1/H2/H3），每条写明“成立 / 不成立”时日志里各会看到什么。示例与认知陷阱见 `references/hypothesis_guide.md`。
+读相关代码，把模糊现象拆成 2~4 个**互斥、可证伪**的猜想（H1/H2/H3），每条写明“成立 / 不成立”时日志里各会看到什么。示例与认知陷阱见 [hypothesis_guide.md](references/hypothesis_guide.md)，常见场景最小采集字段集见 [probe_patterns.md](references/probe_patterns.md)。
 
 ### 第 2 步：生成并注入埋点
 
@@ -25,7 +26,7 @@ node <skill目录>/scripts/probe.js gen --probe-id H1 --location "setPlaybackDat
 - `--throttle 100` / `--max-hits 20`：高频事件（滚动/拖拽）限流，防止刷屏卡顿
 - `--session r1`：标记复现轮次，多轮迭代无需清空旧日志也能区分
 
-stdout 输出带 `// #region probe H1 ... // #endregion` 标记的 JS 片段。**用 Edit 工具把它注入到代码的可疑位置**。
+stdout 输出带 `// #region probe H1 ... // #endregion` 标记的 JS 片段，将其注入到代码的可疑位置。
 
 **埋点位置原则**：只埋能区分猜想的关键点，不要满屏埋点。一条猜想 1 个埋点即可。
 
