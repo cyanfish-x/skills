@@ -53,8 +53,8 @@ Set-Location skills
 ## 子 agent（agents/）
 
 [agents/](agents) 每个文件定义一个子 agent，格式与 ZCode 插件内置 agent 一致：
-frontmatter 含 `name`、`description`（主模型靠它判断何时分派）、`model`、
-`thoughtLevel`、`tools`，正文为系统提示词。[fast-worker](agents/fast-worker.md)
+frontmatter 必填 `name`、`description`（主模型靠它判断何时分派）、`model`，
+按需可选 `thoughtLevel`、`tools`，正文为系统提示词。[fast-worker](agents/fast-worker.md)
 是通用模板——把机械性任务（查找/读取/按指令改文件、跑命令汇总输出）交给轻量
 快速模型执行。
 

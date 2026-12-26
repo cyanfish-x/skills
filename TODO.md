@@ -1,11 +1,7 @@
 # TODO
 
-## 待开发 Skill
+当前无挂起的待开发 Skill。
 
-- **自研 `code-review`（替代上游 `agent-skills/code-review-and-quality`）**
-  - 背景：`agent-skills/` 为上游子模块，禁止直接修改内部文件；且全局常驻规则不宜继续膨胀，审查相关行为约束应收敛在按需加载的 Skill 内。
-  - 核心目标：
-    1. 在五维审查框架基础上，收紧自写自审时的「逃生门」：对本次改动文件内、零行为变化、极小范围的局部整洁问题（如重复逻辑抽 helper、重复硬编码常量/色值提变量、冗余样式与死分支）默认直接修掉并重新验证，不再留作 `Optional` 跳过。
-    2. 明确不自动修的边界：跨模块抽象、变更公共 API / 协议 / 持久化结构、改变外部行为或主观视觉效果、归属不明的疑似死代码。
-    3. 保持正文精炼，避免冗长规则稀释模型注意力。
-  - 备注：暂不开发；后续立项时新建 `skills/code-review/SKILL.md` 并评估是否在 `sync-skills.ps1` 中替代 `code-review-and-quality`。
+## 已完成归档
+
+- [x] **自研 `code-review`**：已落地 [skills/code-review/SKILL.md](skills/code-review/SKILL.md)（包含只读他审/自写自审分工、收紧局部整洁“逃生门”与明确不自动修边界），并已在 `sync-skills.ps1` 启用。
