@@ -1,13 +1,13 @@
 ---
 name: graphics-review
-description: 面向 Three.js / WebGPU / TSL / WebGL2 实时渲染与计算机图形学代码的六维专项审查清单。覆盖坐标系与 UV 约定、色彩空间与能量守恒、数值稳定性与信号滤波、渲染状态与阴影几何、GPU 显存与帧预算、WebGPU/WebGL2 双端兼容。用于审查 Shader、TSL 节点、LUT / 后处理 Pass、体积云、大气散射、光照/IBL/阴影系统，与通用 code-review-and-quality 互补。在用户说"图形学审查""渲染审查""查一下 shader/pass/管线""graphics review"或提交渲染核心代码前使用。
+description: 面向 Three.js / WebGPU / TSL / WebGL2 实时渲染与计算机图形学代码的六维专项审查清单。覆盖坐标系与 UV 约定、色彩空间与能量守恒、数值稳定性与信号滤波、渲染状态与阴影几何、GPU 显存与帧预算、WebGPU/WebGL2 双端兼容。用于审查 Shader、TSL 节点、LUT / 后处理 Pass、体积云、大气散射、光照/IBL/阴影系统，与通用 code-review 互补。在用户说"图形学审查""渲染审查""查一下 shader/pass/管线""graphics review"或提交渲染核心代码前使用。
 ---
 
 # 实时渲染与图形学专项审查（graphics-review）
 
 面向 Three.js（WebGPU + TSL / WebGL2）与实时图形学研究的专业代码审查清单，专抓**编译通过、单测绿灯、但上屏画面直接翻车或显存崩溃**的图形学暗坑。
 
-> **职责边界**：通用软件工程审查（命名、可读性、安全/XSS、通用单测、JS 逻辑）交给 `code-review-and-quality`；本 skill 聚焦 GPU 渲染管线、物理光照、数值计算与显存生命周期。
+> **职责边界**：通用软件工程审查（行为边界、影响面、简度、通用测试与 JS/TS 逻辑）交给 `code-review`；本 skill 聚焦 GPU 渲染管线、物理光照、数值计算与显存生命周期。
 
 ---
 

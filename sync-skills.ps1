@@ -23,6 +23,7 @@ $EnabledSkills = @(
   "skills\diagnose-anything"
 
   # 专项审查
+  "skills\code-review"
   "skills\api-review"
   "skills\arch-review"
   "skills\plan-review"
@@ -39,7 +40,6 @@ $EnabledSkills = @(
   "skills\weekly-report"
 
   # 上游子模块
-  "agent-skills\skills\code-review-and-quality"
   "agent-skills\skills\code-simplification"
   "agent-skills\skills\interview-me"
 )

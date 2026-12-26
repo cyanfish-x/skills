@@ -19,7 +19,8 @@ $api-review 检查这次导出变更会影响哪些调用方。
 | 需求探索 | [interview-me](agent-skills/skills/interview-me) | 上游 |
 | 方案与架构 | [plan-review](skills/plan-review) 待实施方案、[arch-review](skills/arch-review) 已有系统 | 自研 |
 | 专项审查 | [api-review](skills/api-review) 公共契约、[graphics-review](skills/graphics-review) 渲染与 GPU | 自研 |
-| 代码质量 | [code-review-and-quality](agent-skills/skills/code-review-and-quality) 变更审查、[code-simplification](agent-skills/skills/code-simplification) 简化重构 | 上游 |
+| 代码审查 | [code-review](skills/code-review) 变更与提交前审查 | 自研 |
+| 代码简化 | [code-simplification](agent-skills/skills/code-simplification) 简化重构 | 上游 |
 | 调试与测试 | [frontend-debug](skills/frontend-debug) 浏览器运行时、[test-design](skills/test-design) 测试体系 | 自研 |
 | 项目知识 | [living-context](skills/living-context) 检索、复核与沉淀 | 自研 |
 | 发布与交付 | [npm-release](skills/npm-release) 包发布、[site-deploy](skills/site-deploy) 站点部署 | 自研 |
