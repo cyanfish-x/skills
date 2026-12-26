@@ -40,22 +40,77 @@ const CODE_EXTS = new Set([
   ".html"
 ]);
 
+const BOOL_FLAGS = new Set(["raf", "dry-run", "keep-logs", "help"]);
+const VALUE_FLAGS = new Set([
+  "probe-id",
+  "location",
+  "message",
+  "fields",
+  "port",
+  "extra",
+  "session",
+  "throttle",
+  "max-hits",
+  "file",
+  "dir",
+  "limit"
+]);
+
+function printHelp() {
+  process.stdout.write(
+    `Usage: node probe.js <gen|clean|clean-all|read|stop> [options]
+
+Commands:
+  gen        Generate JS probe snippet with // #region probe markers
+             --probe-id <id> --location <loc> --message <msg> --fields <a,b>
+             [--port <num>] [--session <id>] [--raf] [--throttle <ms>] [--max-hits <n>] [--extra <note>]
+  clean      Remove probes from a single file: clean <file> [--probe-id <id>]
+  clean-all  Scan directory and remove probes: clean-all [dir] [--probe-id <id>] [--dry-run]
+  read       Read .frontend-debug/logs.jsonl: read [--file <path>] [--probe-id <id>] [--session <id>] [--limit <n>]
+  stop       Stop local log server and remove .frontend-debug/: stop [--port <num>] [--keep-logs]
+`
+  );
+}
+
+function parseIntOption(name, raw, { min = 0, max = Number.MAX_SAFE_INTEGER } = {}) {
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new Error(`参数 --${name} 值非法: ${raw}（应为 ${min}~${max} 的整数）`);
+  }
+  return value;
+}
+
 function parseArgs(argv) {
+  if (argv.length === 0 || argv.includes("--help") || argv.includes("-h")) {
+    return { cmd: "help", opts: { help: true }, positional: [] };
+  }
+
   const cmd = argv[0] && !argv[0].startsWith("-") ? argv[0] : "gen";
   const startIdx = argv[0] && !argv[0].startsWith("-") ? 1 : 0;
   const opts = {};
   const positional = [];
   for (let i = startIdx; i < argv.length; i++) {
     const arg = argv[i];
+    if (arg === "-h" || arg === "--help") {
+      opts.help = true;
+      continue;
+    }
     if (arg.startsWith("--")) {
       const key = arg.slice(2);
-      const next = argv[i + 1];
-      if (next !== undefined && !next.startsWith("--")) {
+      if (BOOL_FLAGS.has(key)) {
+        opts[key] = true;
+      } else if (VALUE_FLAGS.has(key)) {
+        const next = argv[i + 1];
+        if (next === undefined || next.startsWith("--")) {
+          throw new Error(`参数 --${key} 缺少值（可用 --help 查看用法）`);
+        }
         opts[key] = next;
         i++;
       } else {
-        opts[key] = true;
+        throw new Error(`未知参数: ${arg}（可用 --help 查看用法）`);
       }
+    } else if (arg.startsWith("-")) {
+      throw new Error(`未知参数: ${arg}（可用 --help 查看用法）`);
     } else {
       positional.push(arg);
     }
@@ -89,12 +144,12 @@ function cmdGen(opts) {
   const location = opts.location || "";
   const message = opts.message || "";
   const fieldsRaw = opts.fields || "";
-  const port = Number(opts.port || DEFAULT_PORT);
+  const port = opts.port !== undefined ? parseIntOption("port", opts.port, { min: 1, max: 65535 }) : DEFAULT_PORT;
   const extra = opts.extra || "";
   const sessionId = opts.session || "";
   const useRaf = Boolean(opts.raf);
-  const throttleMs = opts.throttle ? Number(opts.throttle) : 0;
-  const maxHits = opts["max-hits"] ? Number(opts["max-hits"]) : 0;
+  const throttleMs = opts.throttle !== undefined ? parseIntOption("throttle", opts.throttle, { min: 0 }) : 0;
+  const maxHits = opts["max-hits"] !== undefined ? parseIntOption("max-hits", opts["max-hits"], { min: 0 }) : 0;
 
   const fieldList = fieldsRaw
     .split(",")
@@ -156,6 +211,7 @@ function cleanFileContent(content, onlyId) {
   const eol = content.includes("\r\n") ? "\r\n" : "\n";
   const out = [];
   const removedIds = [];
+  const unclosed = [];
   let i = 0;
 
   while (i < lines.length) {
@@ -165,6 +221,13 @@ function cleanFileContent(content, onlyId) {
       let j = i + 1;
       while (j < lines.length && !lines[j].includes("#endregion")) {
         j++;
+      }
+      if (j >= lines.length) {
+        // 找不到闭合的 #endregion 时禁止吞到 EOF，保护后续业务源码不被误删
+        unclosed.push({ id: pid, line: i + 1 });
+        out.push(lines[i]);
+        i++;
+        continue;
       }
       if (!onlyId || pid === onlyId) {
         removedIds.push(pid);
@@ -179,7 +242,10 @@ function cleanFileContent(content, onlyId) {
     i++;
   }
 
-  return { newContent: out.join(eol), removedIds };
+  if (unclosed.length > 0) {
+    return { newContent: content, removedIds: [], unclosed };
+  }
+  return { newContent: out.join(eol), removedIds, unclosed };
 }
 
 function cmdClean(opts, positional) {
@@ -197,7 +263,14 @@ function cmdClean(opts, positional) {
     process.exit(1);
   }
 
-  const { newContent, removedIds } = cleanFileContent(content, onlyId);
+  const { newContent, removedIds, unclosed } = cleanFileContent(content, onlyId);
+  if (unclosed.length > 0) {
+    const locs = unclosed.map((u) => `${filePath}:${u.line} (${u.id})`).join(", ");
+    process.stderr.write(
+      `[probe] 发现未闭合的 #region probe（缺少 #endregion），已中止修改以防误删源码: ${locs}\n`
+    );
+    process.exit(1);
+  }
   if (newContent !== content) {
     fs.writeFileSync(filePath, newContent, "utf8");
   }
@@ -231,6 +304,7 @@ function cmdCleanAll(opts, positional) {
   const dryRun = Boolean(opts["dry-run"]);
   const files = walkFiles(rootDir);
   const details = [];
+  const unclosedFiles = [];
   let totalRemoved = 0;
 
   for (const file of files) {
@@ -241,7 +315,15 @@ function cmdCleanAll(opts, positional) {
       continue;
     }
     if (!content.includes("#region probe")) continue;
-    const { newContent, removedIds } = cleanFileContent(content, onlyId);
+    const { newContent, removedIds, unclosed } = cleanFileContent(content, onlyId);
+    if (unclosed.length > 0) {
+      const rel = path.relative(rootDir, file);
+      unclosedFiles.push({ file: rel, unclosed });
+      process.stderr.write(
+        `[probe] 发现未闭合的 #region probe（缺少 #endregion），已跳过修改: ${rel}:${unclosed[0].line}\n`
+      );
+      continue;
+    }
     if (removedIds.length > 0) {
       if (!dryRun && newContent !== content) {
         fs.writeFileSync(file, newContent, "utf8");
@@ -257,9 +339,13 @@ function cmdCleanAll(opts, positional) {
       filesScanned: files.length,
       filesCleaned: details.length,
       totalRemoved,
-      details
+      details,
+      unclosedFiles
     }) + "\n"
   );
+  if (unclosedFiles.length > 0) {
+    process.exitCode = 1;
+  }
 }
 
 function cmdRead(opts) {
@@ -270,7 +356,7 @@ function cmdRead(opts) {
   }
   const filterId = typeof opts["probe-id"] === "string" ? opts["probe-id"] : null;
   const filterSession = typeof opts.session === "string" ? opts.session : null;
-  const limit = opts.limit ? Number(opts.limit) : 0;
+  const limit = opts.limit !== undefined ? parseIntOption("limit", opts.limit, { min: 0 }) : 0;
 
   const lines = fs
     .readFileSync(logFile, "utf8")
@@ -297,10 +383,37 @@ function cmdRead(opts) {
   process.stdout.write(out.join("\n") + (out.length ? "\n" : ""));
 }
 
+function isProcessAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e && e.code === "EPERM";
+  }
+}
+
+function readServerMeta(logDir) {
+  const metaFile = path.join(logDir, "server.json");
+  if (!fs.existsSync(metaFile)) return null;
+  try {
+    const meta = JSON.parse(fs.readFileSync(metaFile, "utf8"));
+    return meta && typeof meta === "object" ? meta : null;
+  } catch {
+    return null;
+  }
+}
+
 function cmdStop(opts) {
-  const port = Number(opts.port || DEFAULT_PORT);
   const keepLogs = Boolean(opts["keep-logs"]);
   const logDir = path.resolve(process.cwd(), ".frontend-debug");
+  const meta = readServerMeta(logDir);
+  const port =
+    opts.port !== undefined
+      ? parseIntOption("port", opts.port, { min: 1, max: 65535 })
+      : meta && Number.isInteger(meta.port)
+        ? meta.port
+        : DEFAULT_PORT;
 
   const req = http.request(
     { hostname: "127.0.0.1", port, path: "/shutdown", method: "POST", timeout: 2000 },
@@ -317,39 +430,78 @@ function cmdStop(opts) {
   req.end();
 
   function cleanupLogs(stoppedServer) {
+    if (!stoppedServer && meta && isProcessAlive(meta.pid)) {
+      process.stderr.write(
+        `[probe] 无法通过端口 ${port} 停止仍在运行的日志服务 (pid=${meta.pid}, port=${meta.port})，保留 .frontend-debug/ 目录\n`
+      );
+      process.stdout.write(
+        JSON.stringify({
+          ok: false,
+          port,
+          pid: meta.pid,
+          stoppedServer: false,
+          removedLogDir: false
+        }) + "\n"
+      );
+      process.exitCode = 1;
+      return;
+    }
+
     let removedDir = false;
     if (!keepLogs && fs.existsSync(logDir)) {
       fs.rmSync(logDir, { recursive: true, force: true });
       removedDir = true;
     }
     process.stdout.write(
-      JSON.stringify({ ok: true, stoppedServer, removedLogDir: removedDir }) + "\n"
+      JSON.stringify({ ok: true, port, stoppedServer, removedLogDir: removedDir }) + "\n"
     );
   }
 }
 
 function main() {
-  const { cmd, opts, positional } = parseArgs(process.argv.slice(2));
-  switch (cmd) {
-    case "gen":
-      cmdGen(opts);
-      break;
-    case "clean":
-      cmdClean(opts, positional);
-      break;
-    case "clean-all":
-      cmdCleanAll(opts, positional);
-      break;
-    case "read":
-      cmdRead(opts);
-      break;
-    case "stop":
-      cmdStop(opts);
-      break;
-    default:
-      process.stderr.write(`[probe] 未知子命令: ${cmd} (支持 gen / clean / clean-all / read / stop)\n`);
-      process.exit(1);
+  let parsed;
+  try {
+    parsed = parseArgs(process.argv.slice(2));
+  } catch (e) {
+    process.stderr.write(`[probe] ${e.message}\n`);
+    process.exit(1);
+  }
+
+  const { cmd, opts, positional } = parsed;
+  if (cmd === "help" || opts.help) {
+    printHelp();
+    return;
+  }
+
+  try {
+    switch (cmd) {
+      case "gen":
+        cmdGen(opts);
+        break;
+      case "clean":
+        cmdClean(opts, positional);
+        break;
+      case "clean-all":
+        cmdCleanAll(opts, positional);
+        break;
+      case "read":
+        cmdRead(opts);
+        break;
+      case "stop":
+        cmdStop(opts);
+        break;
+      default:
+        process.stderr.write(`[probe] 未知子命令: ${cmd} (支持 gen / clean / clean-all / read / stop)\n`);
+        process.exit(1);
+    }
+  } catch (e) {
+    process.stderr.write(`[probe] ${e.message}\n`);
+    process.exit(1);
   }
 }
 
-main();
+if (require.main === module) {
+  main();
+}
+
+module.exports = { parseArgs, cleanFileContent };

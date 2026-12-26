@@ -9,8 +9,7 @@
 #>
 [CmdletBinding()]
 param(
-  [Parameter(Mandatory = $true)]
-  [string]$Tarball,
+  [string]$Tarball = "",
 
   [string]$Registry = "https://registry.npmjs.org/",
 
@@ -24,6 +23,34 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+# 在 -Child 模式下优先从父进程注入的环境变量接收参数，避免 Start-Process 命令行字符串插值注入
+if ($Child) {
+  if (-not $Tarball -and $env:PUBLISH_WEB_TARBALL) { $Tarball = $env:PUBLISH_WEB_TARBALL }
+  if ($env:PUBLISH_WEB_REGISTRY) { $Registry = $env:PUBLISH_WEB_REGISTRY }
+  if (-not $Proxy -and $env:PUBLISH_WEB_PROXY) { $Proxy = $env:PUBLISH_WEB_PROXY }
+  Remove-Item Env:PUBLISH_WEB_TARBALL, Env:PUBLISH_WEB_REGISTRY, Env:PUBLISH_WEB_PROXY -ErrorAction SilentlyContinue
+}
+
+if ([string]::IsNullOrWhiteSpace($Tarball)) {
+  Write-Error "缺少必填参数 -Tarball"
+  exit 1
+}
+
+if ($Registry -notmatch '^https?://[^\s"''`$]+$') {
+  Write-Error "非法 -Registry 地址: $Registry"
+  exit 1
+}
+
+if ($Proxy -and $Proxy -notmatch '^https?://[^\s"''`$]+$') {
+  Write-Error "非法 -Proxy 地址: $Proxy"
+  exit 1
+}
+
+if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
+  Write-Error "未找到 npm 命令，请先安装 Node.js/npm 并确认已加入 PATH"
+  exit 1
+}
 
 function Resolve-SystemProxy {
   $regPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings"
@@ -56,22 +83,44 @@ if (-not (Test-Path -LiteralPath $resolvedTarball -PathType Leaf)) {
 }
 
 if (-not $Child) {
+  if ($PSCommandPath -match '"') {
+    Write-Error "脚本路径包含不支持的双引号字符: $PSCommandPath"
+    exit 1
+  }
   $shellExe = (Get-Process -Id $PID).Path
   $argList = @(
     "-NoProfile",
     "-ExecutionPolicy", "Bypass",
     "-File", "`"$PSCommandPath`"",
-    "-Child",
-    "-Tarball", "`"$resolvedTarball`"",
-    "-Registry", "`"$Registry`""
+    "-Child"
   )
-  if ($Proxy) { $argList += @("-Proxy", "`"$Proxy`"") }
   if ($NoProxy) { $argList += "-NoProxy" }
   if ($SkipAddUser) { $argList += "-SkipAddUser" }
 
-  Write-Host "正在拉起独立发布窗口，请在弹出的浏览器中完成授权..." -ForegroundColor Cyan
-  $proc = Start-Process -FilePath $shellExe -ArgumentList $argList -Wait -PassThru
-  exit $proc.ExitCode
+  $savedEnv = @{
+    PUBLISH_WEB_TARBALL  = $env:PUBLISH_WEB_TARBALL
+    PUBLISH_WEB_REGISTRY = $env:PUBLISH_WEB_REGISTRY
+    PUBLISH_WEB_PROXY    = $env:PUBLISH_WEB_PROXY
+  }
+  try {
+    $env:PUBLISH_WEB_TARBALL = $resolvedTarball
+    $env:PUBLISH_WEB_REGISTRY = $Registry
+    if ($Proxy) { $env:PUBLISH_WEB_PROXY = $Proxy } else { Remove-Item Env:PUBLISH_WEB_PROXY -ErrorAction SilentlyContinue }
+
+    Write-Host "正在拉起独立发布窗口，请在弹出的浏览器中完成授权..." -ForegroundColor Cyan
+    $proc = Start-Process -FilePath $shellExe -ArgumentList $argList -Wait -PassThru
+    exit $proc.ExitCode
+  }
+  finally {
+    foreach ($kv in $savedEnv.GetEnumerator()) {
+      if ($null -eq $kv.Value) {
+        Remove-Item "Env:$($kv.Key)" -ErrorAction SilentlyContinue
+      }
+      else {
+        Set-Item "Env:$($kv.Key)" -Value $kv.Value
+      }
+    }
+  }
 }
 
 # --- 以下在独立真 TTY 窗口中执行 ---
@@ -130,7 +179,9 @@ try {
 catch {
   $exitCode = 1
   Write-Host "`n发布失败：$($_.Exception.Message)" -ForegroundColor Red
-  Read-Host "按回车键关闭窗口" | Out-Null
+  if ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+    Read-Host "按回车键关闭窗口" | Out-Null
+  }
 }
 
 exit $exitCode

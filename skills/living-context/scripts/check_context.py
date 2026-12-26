@@ -14,10 +14,26 @@ import sys
 from pathlib import Path
 from typing import Iterable
 
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+except (AttributeError, ValueError):
+    pass
+
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 ASSERTION_RE = re.compile(r"(?:适用|重评)\s*[:：]\s*(.+)")
 SKIP_PREFIXES = ("http://", "https://", "mailto:", "file://", "conversation://", "tel:")
+SKIP_DIRS = {"node_modules", "dist", "build", "target", "venv", "__pycache__"}
+
+
+def strip_fenced_code(content: str) -> str:
+    """Replace fenced code blocks with equal newline counts to preserve line numbers."""
+    return re.sub(
+        r"```[\s\S]*?```",
+        lambda m: "\n" * m.group(0).count("\n"),
+        content,
+    )
 
 
 def slugify_heading(text: str) -> str:
@@ -33,6 +49,7 @@ def extract_anchors(md_path: Path) -> set[str]:
         content = md_path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return set()
+    content = strip_fenced_code(content)
     anchors: set[str] = set()
     for match in HEADING_RE.finditer(content):
         slug = slugify_heading(match.group(1))
@@ -49,7 +66,9 @@ def iter_markdown_files(roots: Iterable[Path]) -> list[Path]:
             files.append(root)
         elif root.is_dir():
             for dirpath, dirnames, filenames in os.walk(root):
-                dirnames[:] = [d for d in dirnames if not d.startswith(".") and d != "node_modules"]
+                dirnames[:] = [
+                    d for d in dirnames if not d.startswith(".") and d not in SKIP_DIRS
+                ]
                 for name in filenames:
                     if name.lower().endswith(".md"):
                         files.append(Path(dirpath) / name)
@@ -63,8 +82,8 @@ def check_links(md_files: list[Path]) -> list[str]:
 
     for md_file in md_files:
         content = md_file.read_text(encoding="utf-8", errors="replace")
-        # Strip fenced code blocks so example links inside code aren't flagged.
-        stripped = re.sub(r"```.*?```", "", content, flags=re.DOTALL)
+        # Strip fenced code blocks while preserving line numbers so reported lines stay exact.
+        stripped = strip_fenced_code(content)
         for idx, line in enumerate(stripped.splitlines(), start=1):
             for match in LINK_RE.finditer(line):
                 raw_target = match.group(1).strip("<>")
@@ -99,7 +118,14 @@ def get_changed_files(repo_root: Path, base_ref: str) -> list[str]:
         ["git", "-C", str(repo_root), "diff", "--name-only", "--cached"],
         ["git", "-C", str(repo_root), "ls-files", "--others", "--exclude-standard"],
     ):
-        proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
         if proc.returncode == 0:
             for line in proc.stdout.splitlines():
                 line = line.strip()
@@ -145,6 +171,10 @@ def main() -> int:
 
     if args.paths:
         roots = [Path(p) for p in args.paths]
+        missing = [str(p) for p in roots if not p.exists()]
+        if missing:
+            print(f"Error: path(s) not found: {', '.join(missing)}", file=sys.stderr)
+            return 1
     elif Path("docs").is_dir():
         roots = [Path("docs")]
     else:

@@ -112,10 +112,19 @@ def run_git_soft(args, repo):
 
 
 def read_account(repo):
-    """读取本机 git 账户的 name 和 email。"""
-    email = run_git(["config", "user.email"], repo).strip()
-    name = run_git(["config", "user.name"], repo).strip()
+    """读取本机 git 账户的 name 和 email（缺失项返回空字符串，不因单项未配而直接中止）。"""
+    email = (run_git_soft(["config", "user.email"], repo) or "").strip()
+    name = (run_git_soft(["config", "user.name"], repo) or "").strip()
     return name, email
+
+
+def read_account_multi(repos):
+    """多仓库模式下依次从仓库读取 git 账户，单个仓库配置异常时不中断整体。"""
+    for r in repos:
+        name, email = read_account(r)
+        if name or email:
+            return name, email
+    return "", ""
 
 
 def pick_author(name, email, author_arg, author_by):
@@ -135,12 +144,31 @@ def week_range(target):
     return monday, sunday
 
 
+def _parse_iso_date(value, flag_name):
+    try:
+        return datetime.strptime(value.strip(), "%Y-%m-%d").date()
+    except ValueError:
+        sys.stderr.write(f"[错误] {flag_name} 日期格式无效: {value}（应为 YYYY-MM-DD）\n")
+        sys.exit(1)
+
+
 def compute_range(args):
-    """根据参数解析出 (since, until, label)。"""
+    """根据参数解析出 (since: date, until: date, label: str)。"""
     today = date.today()
+    if bool(args.since) != bool(args.until):
+        sys.stderr.write("[错误] --since 和 --until 必须同时指定，不能只传其中一个。\n")
+        sys.exit(1)
     if args.since and args.until:
-        return args.since, args.until, f"{args.since} ~ {args.until}"
+        since_d = _parse_iso_date(args.since, "--since")
+        until_d = _parse_iso_date(args.until, "--until")
+        if since_d > until_d:
+            sys.stderr.write(f"[错误] 起始日期 {since_d} 晚于结束日期 {until_d}。\n")
+            sys.exit(1)
+        return since_d, until_d, f"{since_d} ~ {until_d}"
     if args.days is not None:
+        if args.days <= 0:
+            sys.stderr.write(f"[错误] --days 必须为正整数: {args.days}\n")
+            sys.exit(1)
         until = today
         since = today - timedelta(days=args.days - 1)
         return since, until, f"最近 {args.days} 天"
@@ -497,7 +525,9 @@ def probe_latest_ts_fs(repo):
             if not line:
                 continue
             # reflog 行: <40hash> <40hash> <ident> <ts> <tz>\t<msg>
-            parts = line.split(b" ")
+            # 必须先剥离 \t<msg>，避免消息中的空格干扰时间戳位置
+            header = line.split(b"\t", 1)[0].strip()
+            parts = header.split(b" ")
             if len(parts) >= 4:
                 try:
                     ts = int(parts[-2])  # 倒数第二是时间戳，最后是时区
@@ -574,10 +604,10 @@ def gather_repo(repo, author, since_dt, until_dt, module_regex=None):
     return {"total_commits": len(commits), "groups": groups}
 
 
-def gather_repo_soft(repo, author, since_dt, until_dt):
+def gather_repo_soft(repo, author, since_dt, until_dt, module_regex=None):
     """gather_repo 的容错版：单仓库失败不中断批量。"""
     try:
-        return gather_repo(repo, author, since_dt, until_dt)
+        return gather_repo(repo, author, since_dt, until_dt, module_regex)
     except SystemExit:
         return {"total_commits": 0, "groups": [], "error": "git failed"}
     except Exception as e:
@@ -686,10 +716,10 @@ def run_multi(args):
         }, ensure_ascii=False, indent=2))
         return
 
-    # 用第一个仓库读账户（作者过滤值），其它仓库沿用同一账户。
+    # 依次尝试从仓库读取账户（作者过滤值），单个仓库缺失配置时不中断整体。
     # 注：若各仓库账户不同，建议 --author 显式指定。
     t2 = T()
-    name, email = read_account(repos[0])
+    name, email = read_account_multi(repos)
     author = pick_author(name, email, args.author, args.author_by)
     t3 = T()
     timing["read_account"] = t3 - t2
@@ -723,10 +753,10 @@ def run_multi(args):
     if active_repos:
         if len(active_repos) == 1 or args.jobs <= 1:
             for r in active_repos:
-                results.append((r, gather_repo_soft(r, author, since_dt, until_dt)))
+                results.append((r, gather_repo_soft(r, author, since_dt, until_dt, args.module_regex)))
         else:
             with ThreadPoolExecutor(max_workers=min(args.jobs, len(active_repos))) as ex:
-                future_map = {ex.submit(gather_repo_soft, r, author, since_dt, until_dt): r
+                future_map = {ex.submit(gather_repo_soft, r, author, since_dt, until_dt, args.module_regex): r
                               for r in active_repos}
                 for fut in as_completed(future_map):
                     results.append((future_map[fut], fut.result()))
