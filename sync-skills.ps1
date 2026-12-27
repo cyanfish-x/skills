@@ -31,6 +31,7 @@ $EnabledSkills = @(
 
   # 工程与知识管理
   "skills\test-design"
+  "skills\ui-verify"
   "skills\frontend-debug"
   "skills\living-context"
 

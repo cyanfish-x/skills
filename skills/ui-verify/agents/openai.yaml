@@ -1,0 +1,4 @@
+interface:
+  display_name: "界面实测"
+  short_description: "在不干扰用户工作的前提下验证真实界面交互、布局与截图有效性"
+  default_prompt: "使用 $ui-verify 在真实运行环境验证本次界面改动，检查交互与渲染证据。"
