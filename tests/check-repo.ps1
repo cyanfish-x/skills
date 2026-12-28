@@ -249,6 +249,17 @@ try {
       Add-Failure "沙盒未生成全局规则: $relRule"
     } else {
       $dstText = [System.IO.File]::ReadAllText($dstRule, [System.Text.Encoding]::UTF8)
+      foreach ($file in Get-ChildItem -LiteralPath (Split-Path $RulePath) -Filter '*.md' -File) {
+        if ($file.Name -eq 'AGENTS.md') { continue }
+        if (-not $dstText.Contains(('`{0}`' -f $file.FullName))) {
+          Add-Failure "$relRule 缺少条件规则绝对路径 $($file.FullName)"
+        }
+      }
+      foreach ($entry in [regex]::Matches($dstText, '`([^`\r\n]+\\rules\\[^`\r\n]+\.md)`')) {
+        if (-not (Test-Path -LiteralPath $entry.Groups[1].Value -PathType Leaf)) {
+          Add-Failure "$relRule 条件规则不可达 $($entry.Value)"
+        }
+      }
       if ($dstText.Contains('{{SKILLS_REPO_ROOT}}')) {
         Add-Failure "沙盒全局规则残留未替换占位符: $relRule"
       }

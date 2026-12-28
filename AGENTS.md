@@ -16,4 +16,4 @@
 ## 仓库自检与测试
 - **L1+L2 综合自检（改仓库后必跑）**：执行 `.\tests\check-repo.ps1`，校验 `$EnabledSkills`、Frontmatter、`agents/openai.yaml`、相对链接零死链与参考文档一跳可达、全局规则模板，并在临时沙盒实测 `sync-skills.ps1`，默认串联运行全部 `tests/*.test.mjs` 脚本单测（仅跑结构自检可加 `-SkipNodeTests`）。
 - **L2 单独跑脚本单测**：执行 `node --test tests/site-deploy.test.mjs tests/scripts-safety.test.mjs`。
-- **L3 路由与探针抽检（按需）**：改写 `s-mode`、全局规则第 9 条或技能 `description` 时用 `tests/routing.md` 复核；大改元技能探针或换代模型时用 `tests/probe-eval.md` 抽检。
+- **L3 路由与探针抽检（按需）**：改写 `s-mode`、全局知识索引或技能 `description` 时用 `tests/routing.md` 复核；大改元技能探针或换代模型时用 `tests/probe-eval.md` 抽检。
