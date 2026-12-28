@@ -1,0 +1,4 @@
+interface:
+  display_name: "写作陪练"
+  short_description: "通过采访、观点质询、读者反馈与修改练习，帮助你用自己的语言写清楚想法"
+  default_prompt: "用 $writing-coach 陪我写一篇文章。先从我的素材里挑一个值得追问的问题。"
