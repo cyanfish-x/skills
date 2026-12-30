@@ -1,0 +1,4 @@
+interface:
+  display_name: "个人编辑部"
+  short_description: "从真实素材起稿，保留作者视角，独立审查专业依据和阅读体验，协助定稿"
+  default_prompt: "请用 $editorial 审读这篇文章，判断能否定稿，指出值得保留的地方和必须解决的问题。"

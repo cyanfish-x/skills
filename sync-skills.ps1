@@ -34,7 +34,7 @@ $EnabledSkills = @(
   "skills\ui-verify"
   "skills\frontend-debug"
   "skills\living-context"
-  "skills\writing-coach"
+  "skills\editorial"
 
   # 发布、部署与报告
   "skills\npm-release"

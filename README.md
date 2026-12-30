@@ -24,7 +24,7 @@ flowchart TD
     M --> K["按需选用技能"]
     S --> K
     K --> A["通用方法<br/>需求探索、设计、诊断"]
-    K --> W["写作陪练"]
+    K --> W["个人编辑部"]
     K --> B["专项审查<br/>方案、架构、代码、API、图形"]
     K --> C["工程实践<br/>调试、测试、代码简化"]
     K --> F["工作流与知识管理<br/>知识、发布、部署、周报"]
@@ -53,7 +53,7 @@ $s-mode 设计一套兼容旧调用方的新接口，审查后给出方案，先
 | 我想做什么 | 技能 |
 | --- | --- |
 | 通过追问澄清需求和约束 | [interview-me](agent-skills/skills/interview-me)（上游） |
-| 自己写文章，练习提炼观点、组织材料和修改初稿 | [writing-coach](skills/writing-coach) |
+| 从笔记起稿、写作陪练、专业审稿与文章定稿 | [editorial](skills/editorial) |
 | 比较可行方案，权衡成本与收益 | [design-anything](skills/design-anything) |
 | 从异常现象追查根因 | [diagnose-anything](skills/diagnose-anything) |
 
