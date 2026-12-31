@@ -1,4 +1,4 @@
 interface:
   display_name: "代码审查"
-  short_description: "从行为正确性、边界安全、架构影响与局部整洁度审查代码变更并收紧自查逃生门"
-  default_prompt: "使用 $code-review 审查当前代码变更，按严重度列出带证据的发现与修复建议。"
+  short_description: "检查代码正确性、可读性与可维护性，默认只读，获准后修复全部真实问题并复审"
+  default_prompt: "使用 $code-review 审查当前代码变更，列出所有有证据的真实问题、影响和修法。"
